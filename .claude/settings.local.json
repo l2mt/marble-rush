@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm:*)",
+      "Bash(start chrome \"file:///C:/games/marble-rush/index.html\" --auto-open-devtools-for-tabs)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

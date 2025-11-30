@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marble Rush V4.0 - Speed & Springs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #0f0f1a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            border-radius: 12px;
+            border: 4px solid #444;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 8px;
+            background: #87CEEB;
+            cursor: crosshair;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            text-align: right;
+            text-shadow: 2px 2px 0px #000;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="uiOverlay" class="overlay">
+            SCORE: <span id="scoreVal">0</span><br>
+            TIME: <span id="timeVal">0.00</span>
+        </div>
+    </div>
+
+    <script type="module">
+        // ===== CONSTANTS =====
+        const TILE_SIZE = 40;
+        const GRAVITY = 1500;
+        const TERMINAL_VELOCITY = 1200;
+
+        const COLORS = {
+            skyTop: '#00B4DB',
+            skyBottom: '#0083B0',
+            groundLight: '#7CB342', // Grass
+            groundDark: '#5D4037',  // Dirt
+            danger: '#E74C3C',
+            spring: '#F06292',
+            boost: '#00E5FF',
+            coin: '#FFD700',
+            enemy: '#DC143C',       // Red for enemies
+            powerup: '#9C27B0',     // Purple for double jump orb
+            goal: '#FFD700'         // Gold for goal star
+        };
+
+        // Player Skins
+        const SKINS = {
+            RED: { name: 'Magma', stops: [{ p: 0, c: '#ff9a9e' }, { p: 1, c: '#fecfef' }] },
+            BLUE: { name: 'Sonic Blue', stops: [{ p: 0, c: '#2980b9' }, { p: 1, c: '#6dd5fa' }] }, // Sonic reference
+            GOLD: { name: 'Golden Mario', stops: [{ p: 0, c: '#FDC830' }, { p: 1, c: '#F37335' }] } // Mario reference
+        };
+
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // ===== LEVEL DATA =====
+        // M = Spring (Muelle)
+        // > = Boost Right
+        // < = Boost Left
+        // o = Coin
+        // E = Enemy
+        // P = Powerup
+        const LEVELS = [
+            {
+                name: "1. Green Hill Zone",
+                data: [
+                    "                                                                      ",
+                    "                                                                      ",
+                    "                  oo                                                  ",
+                    "                 ----                                                 ",
+                    "          o     M    M     o      o o       o        G                ",
+                    "S      #######  ######  ########### ###     #####   #####             ",
+                    "###   ##     #  #    #  #         # # #  E  #   #   #   #             ",
+                    "   # ##      #  #    #  #         # # #     #   #   #   #             ",
+                    "######################################################################"
+                ]
+            },
+            {
+                name: "2. Speed Highway",
+                data: [
+                    "                                                                                ",
+                    "                    oo                                                          ",
+                    "                   ####                                                         ",
+                    "           E      M    M    oo E  oo            E       o        G              ",
+                    "S      ########  #######   #########     ###         ###     ###      ####      ",
+                    "###   #        ##       # #         #   #   #   E   #   #   #   #    #    #     ",
+                    "   # #          >>>>>>>> #           # #     #######     ###     ####      #    ",
+                    "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+                ]
+            },
+            {
+                name: "3. Kaizo Jump",
+                data: [
+                    "                                                                                          ",
+                    "                                                                           G              ",
+                    "                                                o   o   o   o             ###             ",
+                    "                        G                      ### ### ### ###           #   #            ",
+                    "                       ###                o   #               #         #     #           ",
+                    "                  E   #   #              ### #                 #       #       #          ",
+                    "            P    ### #     #      ---   #   #                   #     #         #         ",
+                    "S      ### ###  #   #       #    ----- #                         #   #           #        ",
+                    "###   #   #   ##             #  -------                           ###             #       ",
+                    "   # #     # #                #                                                           ",
+                    "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+                ]
+            }
+        ];
+
+        const TILE_MAP = {
+            ' ': 0, '#': 1, 'S': 2, 'G': 3, '^': 4,
+            'E': 9, 'P': 8, '-': 10,
+            'M': 13, // Spring
+            '>': 14, // Boost Right
+            '<': 15, // Boost Left
+            'o': 16  // Coin
+        };
+
+        // ===== BACKGROUND =====
+        class Background {
+            constructor(width, height) {
+                this.width = width;
+                this.height = height;
+                // Parallax Layers
+                this.mountains = this.generateTerrain(200, 150, '#37474F', 80, 200);
+                this.hills = this.generateTerrain(100, 50, '#4CAF50', 50, 100); // Green Hills (Mario/Sonic style)
+                this.clouds = this.generateClouds(12);
+            }
+
+            generateTerrain(peak, base, color, minW, maxW) {
+                const points = [];
+                let x = 0;
+                while (x < 50000) {
+                    points.push({ x, y: this.height - Math.random() * peak - base });
+                    x += randomRange(minW, maxW);
+                }
+                points.push({ x: 50000, y: this.height });
+                points.push({ x: 0, y: this.height });
+                return { points, color };
+            }
+
+            generateClouds(count) {
+                const clouds = [];
+                for (let i = 0; i < count; i++) {
+                    clouds.push({
+                        x: Math.random() * 2000,
+                        y: Math.random() * 300,
+                        scale: randomRange(0.8, 2.0),
+                        speed: randomRange(2, 8)
+                    });
+                }
+                return clouds;
+            }
+
+            update(dt) {
+                this.clouds.forEach(c => {
+                    c.x -= c.speed * dt;
+                    if (c.x < -300) c.x += 2300;
+                });
+            }
+
+            draw(ctx, camera) {
+                // Sky
+                const grad = ctx.createLinearGradient(0, 0, 0, this.height);
+                grad.addColorStop(0, COLORS.skyTop);
+                grad.addColorStop(1, COLORS.skyBottom);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // Clouds (Slowest)
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                this.clouds.forEach(c => {
+                    let screenX = (c.x - camera.x * 0.02) % (this.width + 800);
+                    if (screenX < -200) screenX += this.width + 800;
+                    this.drawCloud(ctx, screenX, c.y, c.scale);
+                });
+
+                // Mountains (Slow)
+                this.drawPoly(ctx, this.mountains, camera.x * 0.1);
+
+                // Hills (Faster)
+                this.drawPoly(ctx, this.hills, camera.x * 0.3);
+            }
+
+            drawCloud(ctx, x, y, s) {
+                ctx.beginPath();
+                ctx.arc(x, y, 30 * s, 0, Math.PI * 2);
+                ctx.arc(x + 25 * s, y - 10 * s, 35 * s, 0, Math.PI * 2);
+                ctx.arc(x + 50 * s, y, 30 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            drawPoly(ctx, layer, scrollX) {
+                ctx.fillStyle = layer.color;
+                ctx.beginPath();
+                ctx.moveTo(0, this.height);
+                for (let p of layer.points) ctx.lineTo(p.x - scrollX, p.y);
+                ctx.fill();
+                // Border
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        // ===== PARTICLES =====
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x; this.y = y; this.type = type; this.life = 1.0;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = randomRange(20, 150);
+                if (type === 'dust') {
+                    this.vx = Math.cos(angle) * speed * 0.5; this.vy = -randomRange(20, 80);
+                    this.decay = 4; this.size = randomRange(2, 6); this.color = '255, 255, 255';
+                } else if (type === 'sparkle') { // Coin collection
+                    this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                    this.decay = 2; this.size = randomRange(2, 5); this.color = '255, 215, 0';
+                } else if (type === 'boost') { // Speed pad
+                    this.vx = -Math.abs(Math.cos(angle) * speed * 3); // Trail behind
+                    this.vy = Math.sin(angle) * 50;
+                    this.decay = 2; this.size = randomRange(3, 7); this.color = '0, 229, 255';
+                } else if (type === 'explosion' || type === 'enemy_death') {
+                    this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                    this.decay = 3; this.size = randomRange(4, 8); this.color = '220, 20, 60'; // Crimson
+                } else if (type === 'confetti') {
+                    this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                    this.decay = 1; this.size = randomRange(3, 6);
+                    const r = Math.floor(Math.random() * 255);
+                    const g = Math.floor(Math.random() * 255);
+                    const b = Math.floor(Math.random() * 255);
+                    this.color = `${r},${g},${b}`;
+                } else {
+                    // Generic
+                    this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                    this.decay = 2; this.size = 4; this.color = '255,255,255';
+                }
+            }
+            update(dt) { this.x += this.vx * dt; this.y += this.vy * dt; this.life -= this.decay * dt; }
+            draw(ctx, camera) {
+                if (this.life <= 0) return;
+                ctx.fillStyle = `rgba(${this.color},${this.life})`;
+                ctx.beginPath(); ctx.arc(this.x - camera.x, this.y - camera.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        class ParticleSystem {
+            constructor() { this.particles = []; }
+            emit(x, y, type, count = 5) { for (let i = 0; i < count; i++) this.particles.push(new Particle(x, y, type)); }
+            update(dt) { this.particles.forEach(p => p.update(dt)); this.particles = this.particles.filter(p => p.life > 0); }
+            draw(ctx, camera) { this.particles.forEach(p => p.draw(ctx, camera)); }
+        }
+
+        // ===== ENTITIES =====
+        class Enemy {
+            constructor(x, y) {
+                this.x = x; this.y = y; this.width = TILE_SIZE; this.height = TILE_SIZE;
+                this.vx = 80; this.color = COLORS.enemy; this.isDead = false;
+                this.squishTimer = 0;
+            }
+            update(dt, level) {
+                if (this.isDead) {
+                    this.squishTimer += dt;
+                    return;
+                }
+                this.x += this.vx * dt;
+                const lookAheadX = this.vx > 0 ? this.x + this.width + 1 : this.x - 1;
+                const wall = level.getTileAt(lookAheadX, this.y + this.height / 2);
+                const floor = level.getTileAt(lookAheadX, this.y + this.height + 1);
+                // Smart Turn: Turn if wall OR if floor ends
+                if ((wall && wall.type === 1) || (!floor || floor.type === 0)) this.vx *= -1;
+            }
+            draw(ctx, camera) {
+                if (this.isDead && this.squishTimer > 0.5) return; // Hide after squish
+                const sx = this.x - camera.x; const sy = this.y - camera.y;
+
+                // Squash effect
+                const h = this.isDead ? this.height / 2 : this.height;
+                const yOff = this.isDead ? this.height / 2 : 0;
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(sx, sy + 5 + yOff, this.width, h - 5);
+
+                if (!this.isDead) {
+                    ctx.fillStyle = 'white';
+                    const dir = this.vx > 0 ? 4 : -4;
+                    ctx.beginPath(); ctx.arc(sx + 10 + dir, sy + 15, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(sx + 30 + dir, sy + 15, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = 'black';
+                    ctx.beginPath(); ctx.arc(sx + 10 + dir + (this.vx > 0 ? 2 : -2), sy + 15, 2, 0, Math.PI * 2);
+                    ctx.arc(sx + 30 + dir + (this.vx > 0 ? 2 : -2), sy + 15, 2, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+        }
+
+        class Collectible {
+            constructor(x, y, type) {
+                this.x = x; this.y = y; this.type = type; // 'P' or 'C' (Coin)
+                this.collected = false; this.timer = 0;
+            }
+            update(dt) { this.timer += dt * 5; }
+            draw(ctx, camera) {
+                if (this.collected) return;
+                const sx = this.x - camera.x + TILE_SIZE / 2;
+                const sy = this.y - camera.y + TILE_SIZE / 2 + Math.sin(this.timer) * 3;
+
+                if (this.type === 'P') { // Double Jump Orb
+                    ctx.fillStyle = COLORS.powerup;
+                    ctx.beginPath(); ctx.arc(sx, sy, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+                } else { // Coin
+                    ctx.fillStyle = COLORS.coin;
+                    // Spin effect
+                    const width = 12 * Math.abs(Math.cos(this.timer * 0.5));
+                    ctx.beginPath(); ctx.ellipse(sx, sy, width, 14, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#B8860B'; ctx.lineWidth = 2; ctx.stroke();
+                }
+            }
+        }
+
+        // ===== LEVEL =====
+        class Level {
+            constructor(levelConfig) {
+                this.name = levelConfig.name;
+
+                // Normalize grid width
+                const rowsRaw = levelConfig.data;
+                this.rows = rowsRaw.length;
+                // Calculate max length based on TRIMMED ENDS to avoid huge empty spaces
+                // But we must keep the structure. Let's find the last non-space char index across all rows.
+                let maxContentIndex = 0;
+                rowsRaw.forEach(row => {
+                    for (let i = row.length - 1; i >= 0; i--) {
+                        if (row[i] !== ' ') {
+                            if (i > maxContentIndex) maxContentIndex = i;
+                            break;
+                        }
+                    }
+                });
+                const maxCols = maxContentIndex + 2; // +2 padding
+                this.cols = maxCols;
+
+                this.grid = rowsRaw.map(rowStr => {
+                    // Pad or Trim to exactly maxCols
+                    let padded = rowStr.padEnd(maxCols, ' ');
+                    if (padded.length > maxCols) padded = padded.substring(0, maxCols);
+                    return padded.split('').map(char => TILE_MAP[char] || 0);
+                });
+
+                this.width = this.cols * TILE_SIZE;
+                this.height = this.rows * TILE_SIZE;
+                this.enemies = []; this.collectibles = [];
+                this.parseEntities();
+            }
+            parseEntities() {
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const cell = this.grid[r][c];
+                        if (cell === 2) { this.startX = c * TILE_SIZE + TILE_SIZE / 2; this.startY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
+                        else if (cell === 3) { this.goalX = c * TILE_SIZE + TILE_SIZE / 2; this.goalY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
+                        else if (cell === 9) { this.enemies.push(new Enemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
+                        else if (cell === 8) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'P')); this.grid[r][c] = 0; }
+                        else if (cell === 16) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'C')); this.grid[r][c] = 0; }
+                    }
+                }
+            }
+            getTileAt(x, y) {
+                const col = Math.floor(x / TILE_SIZE); const row = Math.floor(y / TILE_SIZE);
+                if (col < 0 || col >= this.cols) return { type: 1, x: col * TILE_SIZE, y: row * TILE_SIZE };
+                if (row < 0) return null;
+                if (row >= this.rows) return { type: 4 };
+                return { type: this.grid[row][col], x: col * TILE_SIZE, y: row * TILE_SIZE };
+            }
+            update(dt) { this.enemies.forEach(e => e.update(dt, this)); this.collectibles.forEach(c => c.update(dt)); }
+
+            draw(ctx, camera) {
+                const startCol = Math.floor(camera.x / TILE_SIZE);
+                const endCol = startCol + Math.ceil(camera.width / TILE_SIZE) + 1;
+                const startRow = Math.floor(camera.y / TILE_SIZE);
+                const endRow = startRow + Math.ceil(camera.height / TILE_SIZE) + 1;
+
+                for (let r = startRow; r < endRow; r++) {
+                    for (let c = startCol; c < endCol; c++) {
+                        if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) continue;
+                        const type = this.grid[r][c];
+                        const x = c * TILE_SIZE - camera.x; const y = r * TILE_SIZE - camera.y;
+
+                        if (type === 1) { // Ground with style
+                            ctx.fillStyle = COLORS.groundDark;
+                            ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                            // Draw Grass Top if block above is empty
+                            if (r > 0 && this.grid[r - 1][c] !== 1) {
+                                ctx.fillStyle = COLORS.groundLight;
+                                ctx.fillRect(x, y, TILE_SIZE, 8);
+                                ctx.fillStyle = '#558B2F'; // Shadow
+                                ctx.fillRect(x, y + 8, TILE_SIZE, 2);
+                            }
+                        } else if (type === 4) { // Hazard
+                            ctx.fillStyle = COLORS.danger;
+                            ctx.beginPath(); ctx.moveTo(x, y + TILE_SIZE); ctx.lineTo(x + TILE_SIZE / 2, y + 5); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE); ctx.fill();
+                        } else if (type === 13) { // Spring
+                            ctx.fillStyle = '#888'; ctx.fillRect(x + 5, y + 25, 30, 15); // Base
+                            ctx.fillStyle = COLORS.spring; ctx.fillRect(x + 5, y + 10, 30, 15); // Top
+                        } else if (type === 14) { // Boost Right
+                            ctx.fillStyle = '#333'; ctx.fillRect(x, y + 30, TILE_SIZE, 10);
+                            ctx.fillStyle = COLORS.boost;
+                            ctx.beginPath(); ctx.moveTo(x + 10, y + 25); ctx.lineTo(x + 30, y + 35); ctx.lineTo(x + 10, y + 45); ctx.fill();
+                        } else if (type === 10) { // Platform (Semisolid)
+                            ctx.fillStyle = '#8D6E63'; // Wood color
+                            ctx.fillRect(x, y, TILE_SIZE, 12);
+                            ctx.fillStyle = '#6D4C41'; // Darker bottom
+                            ctx.fillRect(x, y + 12, TILE_SIZE, 4);
+                        }
+                    }
+                }
+
+                // Goal
+                const gx = this.goalX - camera.x; const gy = this.goalY - camera.y;
+                ctx.fillStyle = COLORS.goal;
+                const pulse = Math.sin(Date.now() / 150) * 8;
+                ctx.beginPath();
+                // Star shape approximation
+                for (let i = 0; i < 5; i++) {
+                    ctx.lineTo(Math.cos((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gx,
+                        -Math.sin((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gy);
+                    ctx.lineTo(Math.cos((54 + i * 72) / 180 * Math.PI) * 10 + gx,
+                        -Math.sin((54 + i * 72) / 180 * Math.PI) * 10 + gy);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                this.enemies.forEach(e => e.draw(ctx, camera));
+                this.collectibles.forEach(c => c.draw(ctx, camera));
+            }
+        }
+
+        // ===== PLAYER =====
+        class Player {
+            constructor(x, y, particles) {
+                this.particles = particles; this.x = x; this.y = y; this.radius = 14;
+                this.vx = 0; this.vy = 0; this.moveSpeed = 450; this.jumpForce = 650;
+                this.isGrounded = false; this.canDoubleJump = false; this.jumpsRemaining = 0;
+                this.skin = SKINS.BLUE;
+                this.score = 0;
+            }
+            setSkin(skin) { this.skin = skin; }
+
+            update(dt, input, level) {
+                // Physics controls
+                if (input.keys.left) this.vx -= this.moveSpeed * 5 * dt;
+                if (input.keys.right) this.vx += this.moveSpeed * 5 * dt;
+
+                // Friction
+                const friction = this.isGrounded ? 0.85 : 0.96;
+                this.vx *= Math.pow(friction, dt * 60);
+
+                // Limit speed (but allow boosts to exceed)
+                if (Math.abs(this.vx) > this.moveSpeed && this.isGrounded && !input.keys.left && !input.keys.right) {
+                    this.vx *= 0.9; // Decelerate faster if overspeed
+                }
+
+                // Jump
+                if (input.consumeJumpPress()) {
+                    if (this.isGrounded) {
+                        this.vy = -this.jumpForce;
+                        this.particles.emit(this.x, this.y + this.radius, 'dust', 5);
+                        this.isGrounded = false;
+                    } else if (this.canDoubleJump && this.jumpsRemaining > 0) {
+                        this.vy = -this.jumpForce * 0.9;
+                        this.jumpsRemaining--;
+                        this.particles.emit(this.x, this.y, 'sparkle', 8);
+                    }
+                }
+
+                this.vy += GRAVITY * dt;
+                this.vy = Math.min(this.vy, TERMINAL_VELOCITY);
+
+                this.x += this.vx * dt;
+                if (this.x < this.radius) { this.x = this.radius; this.vx = 0; }
+                if (this.x > level.width - this.radius) { this.x = level.width - this.radius; this.vx = 0; }
+                this.handleCollisions(level, false);
+
+                this.isGrounded = false;
+                this.y += this.vy * dt;
+                this.handleCollisions(level, true);
+
+                return this.checkInteractions(level);
+            }
+
+            handleCollisions(level, vertical) {
+                const buffer = 5;
+                let checkPoints;
+
+                if (vertical) {
+                    const direction = this.vy >= 0 ? 1 : -1;
+                    const probeDepth = 3 * direction; // Slightly deeper probe
+                    const checkY = this.y + (this.radius * direction) + probeDepth;
+                    checkPoints = [{ x: this.x - this.radius + buffer, y: checkY }, { x: this.x + this.radius - buffer, y: checkY }];
+                } else {
+                    const direction = this.vx > 0 ? 1 : -1;
+                    const checkX = this.x + (this.radius * direction);
+                    checkPoints = [{ x: checkX, y: this.y - this.radius + buffer }, { x: checkX, y: this.y + this.radius - buffer }];
+                }
+
+                for (let p of checkPoints) {
+                    const tile = level.getTileAt(p.x, p.y);
+                    if (tile) {
+                        // Solid Block
+                        if (tile.type === 1 || tile.type === 10) {
+                            // Semisolid check (10)
+                            if (tile.type === 10) {
+                                if (vertical && this.vy >= 0 && this.y + this.radius <= tile.y + 10) {
+                                    // Treat as solid only if falling and above
+                                } else {
+                                    continue; // Ignore collision
+                                }
+                            }
+
+                            if (vertical) {
+                                if (this.vy >= 0) { // Landing
+                                    this.y = tile.y - this.radius;
+                                    this.isGrounded = true;
+                                    this.vy = 0;
+                                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                                } else { // Ceiling
+                                    this.y = tile.y + TILE_SIZE + this.radius;
+                                    this.vy = 0;
+                                }
+                            } else { // Horizontal
+                                if (this.vx > 0) this.x = tile.x - this.radius;
+                                else this.x = tile.x + TILE_SIZE + this.radius;
+                                this.vx = 0;
+                            }
+                            return;
+                        }
+                        // Special Mechanics Blocks
+                        else if (tile.type === 13 && vertical && this.vy >= 0) { // Spring
+                            this.vy = -1200; // Super bounce
+                            this.isGrounded = false;
+                            this.particles.emit(this.x, this.y + this.radius, 'dust', 8);
+                        }
+                        else if (tile.type === 14) { // Boost Right
+                            this.vx = 800;
+                            this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
+                        }
+                    }
+                }
+            }
+
+            checkInteractions(level) {
+                const tile = level.getTileAt(this.x, this.y);
+                if (tile && tile.type === 4) return 'DEAD';
+
+                // Enemies
+                for (const enemy of level.enemies) {
+                    if (enemy.isDead) continue;
+                    if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
+                        this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
+                        if (this.vy > 0 && this.y < enemy.y + 10) {
+                            enemy.isDead = true; this.vy = -400; this.score += 100;
+                            this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
+                            this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                        } else { return 'DEAD'; }
+                    }
+                }
+                // Collectibles
+                for (const c of level.collectibles) {
+                    if (c.collected) continue;
+                    const dx = this.x - (c.x + TILE_SIZE / 2); const dy = this.y - (c.y + TILE_SIZE / 2);
+                    if (dx * dx + dy * dy < 900) {
+                        c.collected = true;
+                        if (c.type === 'P') {
+                            this.canDoubleJump = true; this.jumpsRemaining = 1;
+                            this.particles.emit(c.x, c.y, 'powerup', 10);
+                        } else { // Coin
+                            this.score += 50;
+                            this.particles.emit(c.x, c.y, 'sparkle', 5);
+                        }
+                    }
+                }
+                // Goal
+                const gdx = this.x - level.goalX; const gdy = this.y - level.goalY;
+                if (gdx * gdx + gdy * gdy < 1600) return 'WIN';
+                return null;
+            }
+
+            draw(ctx, camera) {
+                const sx = this.x - camera.x; const sy = this.y - camera.y;
+                ctx.save();
+                // After images for speed
+                if (Math.abs(this.vx) > 600) {
+                    ctx.globalAlpha = 0.3;
+                    ctx.beginPath(); ctx.arc(sx - this.vx * 0.02, sy, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = this.skin.stops[0].c; ctx.fill();
+                    ctx.globalAlpha = 1.0;
+                }
+
+                if (this.canDoubleJump) {
+                    ctx.strokeStyle = `rgba(255, 215, 0, ${0.5 + Math.sin(Date.now() / 100) * 0.2})`;
+                    ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, this.radius + 4, 0, Math.PI * 2); ctx.stroke();
+                }
+                ctx.translate(sx, sy);
+                // Rolling effect
+                const roll = (this.x / this.radius);
+                ctx.rotate(roll);
+
+                const grad = ctx.createRadialGradient(-5, -5, 3, 0, 0, 14);
+                grad.addColorStop(0, this.skin.stops[0].c); grad.addColorStop(1, this.skin.stops[1].c);
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+                // Stripe for seeing roll
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, 14); ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // ===== MENU & GAME SYSTEM =====
+        class Menu {
+            constructor(width, height, startGameCallback) {
+                this.width = width; this.height = height; this.startGame = startGameCallback;
+                this.options = [
+                    { skin: SKINS.BLUE, x: width / 2 - 120, y: height / 2, r: 35 },
+                    { skin: SKINS.RED, x: width / 2, y: height / 2, r: 35 },
+                    { skin: SKINS.GOLD, x: width / 2 + 120, y: height / 2, r: 35 }
+                ];
+                document.getElementById('gameCanvas').addEventListener('mousedown', (e) => this.handleClick(e));
+            }
+            handleClick(e) {
+                if (game.state !== 'MENU') return;
+                const rect = e.target.getBoundingClientRect();
+                const scaleX = e.target.width / rect.width;
+                const scaleY = e.target.height / rect.height;
+                const mx = (e.clientX - rect.left) * scaleX;
+                const my = (e.clientY - rect.top) * scaleY;
+                for (let opt of this.options) {
+                    const dx = mx - opt.x; const dy = my - opt.y;
+                    if (dx * dx + dy * dy < opt.r * opt.r) { this.startGame(opt.skin); break; }
+                }
+            }
+            draw(ctx) {
+                ctx.fillStyle = 'rgba(15, 15, 26, 0.95)'; ctx.fillRect(0, 0, this.width, this.height);
+                ctx.textAlign = 'center';
+
+                // Logo text
+                ctx.font = 'bold 70px Segoe UI';
+                ctx.fillStyle = '#FDC830'; ctx.fillText('MARBLE', this.width / 2, 140);
+                ctx.fillStyle = '#ff9a9e'; ctx.fillText('RUSH', this.width / 2, 210);
+
+                ctx.font = '24px Segoe UI'; ctx.fillStyle = '#cccccc'; ctx.fillText('Selecciona tu Personaje', this.width / 2, this.height / 2 - 80);
+                this.options.forEach(opt => {
+                    const grad = ctx.createRadialGradient(opt.x - 10, opt.y - 10, 5, opt.x, opt.y, opt.r);
+                    grad.addColorStop(0, opt.skin.stops[0].c); grad.addColorStop(1, opt.skin.stops[1].c);
+                    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(opt.x, opt.y, opt.r, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = 'white'; ctx.lineWidth = 3; ctx.stroke();
+                    ctx.fillStyle = 'white'; ctx.font = 'bold 16px Segoe UI'; ctx.fillText(opt.skin.name, opt.x, opt.y + 60);
+                });
+                ctx.fillStyle = '#888'; ctx.font = '18px Segoe UI'; ctx.fillText('CONTROLES', this.width / 2, this.height - 120);
+                ctx.fillStyle = 'white'; ctx.fillText('← A   Moverse   D →', this.width / 2, this.height - 90);
+                ctx.fillText('Espacio / W : Saltar', this.width / 2, this.height - 60);
+            }
+        }
+
+        class Input {
+            constructor() {
+                this.keys = { left: false, right: false, pauseHeld: false };
+                this.jumpPress = false; this.pausePress = false;
+
+                window.onkeydown = e => {
+                    if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = true;
+                    if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = true;
+                    if (e.key === ' ' || e.key === 'w') this.jumpPress = true;
+
+                    if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !this.keys.pauseHeld) {
+                        this.pausePress = true;
+                        this.keys.pauseHeld = true;
+                    }
+                };
+                window.onkeyup = e => {
+                    if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = false;
+                    if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = false;
+                    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') this.keys.pauseHeld = false;
+                };
+            }
+            consumeJumpPress() { if (this.jumpPress) { this.jumpPress = false; return true; } return false; }
+            consumePausePress() { if (this.pausePress) { this.pausePress = false; return true; } return false; }
+        }
+
+        class Camera {
+            constructor(width, height) { this.width = width; this.height = height; this.x = 0; this.y = 0; }
+            update(p, lw, lh) {
+                // Lag camera slightly for smoother feel
+                const targetX = p.x - this.width * 0.3; // Keep player on left side like Mario/Sonic
+                const targetY = p.y - this.height * 0.6;
+                this.x += (targetX - this.x) * 0.1;
+                this.y += (targetY - this.y) * 0.1;
+                this.x = Math.max(0, Math.min(this.x, lw - this.width));
+                this.y = Math.max(0, Math.min(this.y, lh - this.height));
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.input = new Input();
+                this.particles = new ParticleSystem();
+                this.background = new Background(800, 600);
+                this.camera = new Camera(800, 600);
+                this.state = 'MENU';
+                this.menu = new Menu(800, 600, (skin) => this.startGame(skin));
+                this.idx = 0;
+                this.time = 0;
+                this.paused = false;
+                this.loadLevel(0);
+                this.loop = this.loop.bind(this);
+                this.lastTime = 0;
+                requestAnimationFrame(this.loop);
+            }
+            startGame(skin) {
+                this.selectedSkin = skin; // Save skin for respawn
+                this.player.setSkin(skin);
+                this.state = 'PLAY';
+                document.getElementById('uiOverlay').style.display = 'block';
+            }
+            loadLevel(i) {
+                this.level = new Level(LEVELS[i]);
+                this.player = new Player(this.level.startX, this.level.startY, this.particles);
+                // Retain skin if restarting
+                if (this.selectedSkin) this.player.setSkin(this.selectedSkin);
+                this.camera.x = this.player.x - 200; this.camera.y = this.player.y - 300;
+                this.time = 0;
+            }
+            loop(t) {
+                const dt = Math.min((t - this.lastTime) / 1000, 0.05); this.lastTime = t;
+                this.ctx.clearRect(0, 0, 800, 600);
+
+                if (this.state === 'MENU') {
+                    this.background.draw(this.ctx, this.camera); this.menu.draw(this.ctx);
+                } else if (this.state === 'PLAY') {
+                    if (this.input.consumePausePress()) {
+                        this.paused = !this.paused;
+                    }
+
+                    if (this.paused) {
+                        // Draw everything but don't update
+                        this.background.draw(this.ctx, this.camera);
+                        this.ctx.save();
+                        this.level.draw(this.ctx, this.camera);
+                        this.player.draw(this.ctx, this.camera);
+                        this.particles.draw(this.ctx, this.camera);
+                        this.ctx.restore();
+
+                        // HUD Text
+                        this.ctx.fillStyle = 'white'; this.ctx.font = 'bold 18px Segoe UI';
+                        this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 3;
+                        this.ctx.strokeText(this.level.name, 20, 30);
+                        this.ctx.fillText(this.level.name, 20, 30);
+
+                        // Pause Overlay
+                        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                        this.ctx.fillRect(0, 0, 800, 600);
+                        this.ctx.fillStyle = 'white';
+                        this.ctx.font = 'bold 48px Segoe UI';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 4;
+                        this.ctx.strokeText('PAUSED', 400, 300);
+                        this.ctx.fillText('PAUSED', 400, 300);
+                        this.ctx.textAlign = 'left'; // Reset alignment
+                    } else {
+                        this.time += dt;
+                        this.background.update(dt); this.level.update(dt);
+                        const res = this.player.update(dt, this.input, this.level);
+                        this.particles.update(dt); this.camera.update(this.player, this.level.width, this.level.height);
+
+                        // Update UI
+                        document.getElementById('scoreVal').innerText = this.player.score;
+                        document.getElementById('timeVal').innerText = this.time.toFixed(2);
+
+                        if (res === 'DEAD') {
+                            this.particles.emit(this.player.x, this.player.y, 'explosion', 20);
+                            this.loadLevel(this.idx);
+                            // Skin is already set in loadLevel via this.selectedSkin
+                        }
+                        else if (res === 'WIN') {
+                            this.particles.emit(this.player.x, this.player.y, 'confetti', 50);
+                            this.idx = (this.idx + 1) % LEVELS.length;
+                            this.loadLevel(this.idx);
+                        }
+
+                        this.background.draw(this.ctx, this.camera);
+                        this.ctx.save();
+                        this.level.draw(this.ctx, this.camera);
+                        this.player.draw(this.ctx, this.camera);
+                        this.particles.draw(this.ctx, this.camera);
+                        this.ctx.restore();
+
+                        // HUD Text
+                        this.ctx.fillStyle = 'white'; this.ctx.font = 'bold 18px Segoe UI';
+                        this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 3;
+                        this.ctx.strokeText(this.level.name, 20, 30);
+                        this.ctx.fillText(this.level.name, 20, 30);
+                    }
+                }
+                requestAnimationFrame(this.loop);
+            }
+        }
+        const game = new Game();
+    </script>
+</body>
+
+</html>
