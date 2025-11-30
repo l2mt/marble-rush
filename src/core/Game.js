@@ -7,6 +7,7 @@ import { LEVELS } from '../levels/levelData.js';
 import { Player } from '../entities/Player.js';
 import { ParticleSystem } from '../entities/Particle.js';
 import { SKINS } from '../utils/constants.js';
+import { StorageManager } from './StorageManager.js';
 
 export class Game {
     constructor(canvas) {
@@ -18,9 +19,10 @@ export class Game {
         this.camera = new Camera(this.width, this.height);
         this.background = new Background(this.width, this.height);
         this.particles = new ParticleSystem();
+        this.storage = new StorageManager();
 
         this.state = 'MENU'; // MENU, PLAY
-        this.menu = new Menu(this.width, this.height, (skin) => this.startGame(skin));
+        this.menu = new Menu(this.width, this.height, (skin) => this.startGame(skin), this.storage);
 
         this.idx = 0;
         this.time = 0;
@@ -113,10 +115,12 @@ export class Game {
                 if (timeEl) timeEl.innerText = this.time.toFixed(2);
 
                 if (res === 'DEAD') {
+                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score);
                     this.particles.emit(this.player.x, this.player.y, 'explosion', 20);
                     this.loadLevel(this.idx);
                 }
                 else if (res === 'WIN') {
+                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score);
                     this.particles.emit(this.player.x, this.player.y, 'confetti', 50);
                     this.idx = (this.idx + 1) % LEVELS.length;
                     this.loadLevel(this.idx);

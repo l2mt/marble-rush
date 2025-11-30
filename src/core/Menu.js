@@ -1,8 +1,9 @@
 import { SKINS, COLORS } from '../utils/constants.js';
 
 export class Menu {
-    constructor(width, height, onStart) {
+    constructor(width, height, onStart, storage) {
         this.width = width; this.height = height; this.onStart = onStart;
+        this.storage = storage;
         this.options = [
             { x: width / 2 - 150, y: height / 2 + 50, r: 40, skin: SKINS.RED, color: COLORS.danger },
             { x: width / 2, y: height / 2 + 50, r: 40, skin: SKINS.BLUE, color: COLORS.boost },
@@ -52,6 +53,22 @@ export class Menu {
             ctx.fillText(opt.skin.name, opt.x, opt.y + 60);
         });
 
+        // High Scores panel
+        const scores = this.storage ? this.storage.getHighScores() : [];
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'white'; ctx.font = 'bold 18px Segoe UI';
+        ctx.fillText('High Scores', 40, 260);
+        ctx.font = '16px Segoe UI'; ctx.fillStyle = '#ddd';
+        if (scores.length === 0) {
+            ctx.fillText('No scores yet. Reach the goal to record one.', 40, 285);
+        } else {
+            scores.forEach((s, i) => {
+                const line = `${i + 1}. ${s.level}: ${s.score}`;
+                ctx.fillText(line, 40, 285 + i * 22);
+            });
+        }
+
+        ctx.textAlign = 'center';
         ctx.font = '16px Segoe UI'; ctx.fillStyle = '#ccc';
         ctx.fillText("Controls: WASD / Arrows to Move & Jump", this.width / 2, this.height - 50);
         ctx.fillText("Double Jump available with Powerup!", this.width / 2, this.height - 30);

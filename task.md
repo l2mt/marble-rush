@@ -5,10 +5,10 @@
     - [x] Add `F` key input handling for shooting <!-- id: 12 -->
     - [x] Create `FireFlower` and `IceFlower` collectibles <!-- id: 13 -->
 
-- [ ] **Phase 2: Storage & Persistence** <!-- id: 20 -->
-    - [ ] Create `StorageManager` for `localStorage` <!-- id: 21 -->
-    - [ ] Save high scores on level completion <!-- id: 22 -->
-    - [ ] Display High Score table in Main Menu <!-- id: 23 -->
+- [x] **Phase 2: Storage & Persistence** <!-- id: 20 -->
+    - [x] Create `StorageManager` for `localStorage` <!-- id: 21 -->
+    - [x] Save high scores on level completion <!-- id: 22 -->
+    - [x] Display High Score table in Main Menu <!-- id: 23 -->
 
 - [ ] **Phase 3: Boss System** <!-- id: 30 -->
     - [ ] Create base `Boss` class (health, states) <!-- id: 31 -->
