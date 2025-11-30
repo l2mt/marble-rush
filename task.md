@@ -16,5 +16,5 @@
     - [ ] Integrate Boss fight at end of Level 1 <!-- id: 33 -->
 
 - [ ] **Phase 4: Level Expansion** <!-- id: 40 -->
-    - [ ] Redesign Level 1 (Expand width x3, add verticality) <!-- id: 41 -->
+    - [x] Redesign Level 1 (Expand width x3, add verticality) <!-- id: 41 -->
     - [ ] Add Checkpoint system <!-- id: 42 -->
