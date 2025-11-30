@@ -1,4 +1,5 @@
-import { GRAVITY, TERMINAL_VELOCITY, SKINS, TILE_SIZE } from '../utils/constants.js';
+import { GRAVITY, TERMINAL_VELOCITY, SKINS, TILE_SIZE, PROJECTILE, COLORS } from '../utils/constants.js';
+import { Projectile } from './Projectile.js';
 
 export class Player {
     constructor(x, y, particles) {
@@ -7,13 +8,23 @@ export class Player {
         this.isGrounded = false; this.canDoubleJump = false; this.jumpsRemaining = 0;
         this.skin = SKINS.BLUE;
         this.score = 0;
+        this.projectiles = [];
+        this.power = null; // 'fire' | 'ice'
+        this.shotCooldown = 0;
+        this.facing = 1;
     }
     setSkin(skin) { this.skin = skin; }
 
     update(dt, input, level) {
+        this.shotCooldown = Math.max(0, this.shotCooldown - dt);
+
         // Physics controls
-        if (input.keys.left) this.vx -= this.moveSpeed * 5 * dt;
-        if (input.keys.right) this.vx += this.moveSpeed * 5 * dt;
+        if (input.keys.left) { this.vx -= this.moveSpeed * 5 * dt; this.facing = -1; }
+        if (input.keys.right) { this.vx += this.moveSpeed * 5 * dt; this.facing = 1; }
+
+        if (input.consumeFirePress()) {
+            this.tryShoot();
+        }
 
         // Friction
         const friction = this.isGrounded ? 0.85 : 0.96;
@@ -49,7 +60,29 @@ export class Player {
         this.y += this.vy * dt;
         this.handleCollisions(level, true);
 
+        this.updateProjectiles(dt, level);
+
         return this.checkInteractions(level);
+    }
+
+    tryShoot() {
+        if (!this.power) return;
+        if (this.shotCooldown > 0) return;
+        const dir = this.facing >= 0 ? 1 : -1;
+        const spawnX = this.x + dir * (this.radius + PROJECTILE.radius + 2);
+        const spawnY = this.y;
+        this.projectiles.push(new Projectile(spawnX, spawnY, dir, this.power));
+        this.shotCooldown = PROJECTILE.cooldown[this.power];
+    }
+
+    updateProjectiles(dt, level) {
+        let gainedScore = 0;
+        for (const projectile of this.projectiles) {
+            const res = projectile.update(dt, level, level.enemies, this.particles);
+            if (res.hitEnemy) gainedScore += 100;
+        }
+        if (gainedScore > 0) this.score += gainedScore;
+        this.projectiles = this.projectiles.filter(p => p.active);
     }
 
     handleCollisions(level, vertical) {
@@ -137,6 +170,14 @@ export class Player {
                 if (c.type === 'P') {
                     this.canDoubleJump = true; this.jumpsRemaining = 1;
                     this.particles.emit(c.x, c.y, 'powerup', 10);
+                } else if (c.type === 'FireFlower') {
+                    this.power = 'fire';
+                    this.shotCooldown = 0;
+                    this.particles.emit(c.x, c.y, 'powerup', 10);
+                } else if (c.type === 'IceFlower') {
+                    this.power = 'ice';
+                    this.shotCooldown = 0;
+                    this.particles.emit(c.x, c.y, 'sparkle', 10);
                 } else { // Coin
                     this.score += 50;
                     this.particles.emit(c.x, c.y, 'sparkle', 5);
@@ -150,6 +191,7 @@ export class Player {
     }
 
     draw(ctx, camera) {
+        this.projectiles.forEach(p => p.draw(ctx, camera));
         const sx = this.x - camera.x; const sy = this.y - camera.y;
         ctx.save();
         // After images for speed
@@ -163,6 +205,12 @@ export class Player {
         if (this.canDoubleJump) {
             ctx.strokeStyle = `rgba(255, 215, 0, ${0.5 + Math.sin(Date.now() / 100) * 0.2})`;
             ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, this.radius + 4, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (this.power) {
+            const glow = this.power === 'fire' ? COLORS.projectileFire : COLORS.projectileIce;
+            ctx.strokeStyle = glow;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(sx, sy, this.radius + 7, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.translate(sx, sy);
         // Rolling effect

@@ -43,6 +43,8 @@ export class Level {
                 else if (cell === 9) { this.enemies.push(new Enemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
                 else if (cell === 8) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'P')); this.grid[r][c] = 0; }
                 else if (cell === 16) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'C')); this.grid[r][c] = 0; }
+                else if (cell === 17) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'FireFlower')); this.grid[r][c] = 0; }
+                else if (cell === 18) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'IceFlower')); this.grid[r][c] = 0; }
             }
         }
     }

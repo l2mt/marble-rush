@@ -1,9 +1,9 @@
 # Tasks - Marble Rush V5.0 Evolution
 
-- [ ] **Phase 1: Core Systems Upgrade** <!-- id: 10 -->
-    - [ ] Implement `Projectile` class (Fire/Ice logic) <!-- id: 11 -->
-    - [ ] Add `F` key input handling for shooting <!-- id: 12 -->
-    - [ ] Create `FireFlower` and `IceFlower` collectibles <!-- id: 13 -->
+- [x] **Phase 1: Core Systems Upgrade** <!-- id: 10 -->
+    - [x] Implement `Projectile` class (Fire/Ice logic) <!-- id: 11 -->
+    - [x] Add `F` key input handling for shooting <!-- id: 12 -->
+    - [x] Create `FireFlower` and `IceFlower` collectibles <!-- id: 13 -->
 
 - [ ] **Phase 2: Storage & Persistence** <!-- id: 20 -->
     - [ ] Create `StorageManager` for `localStorage` <!-- id: 21 -->
