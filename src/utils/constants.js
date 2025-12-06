@@ -26,7 +26,11 @@ export const TILE_MAP = {
     '<': 15, // Boost Left
     'o': 16, // Coin
     'F': 17, // Fire Flower
-    'I': 18  // Ice Flower
+    'I': 18, // Ice Flower
+    'B': 19, // Boss
+    'C': 20, // Checkpoint
+    '@': 21, // Flying Enemy (Bat)
+    '!': 22  // Shooting Enemy (Plant)
 };
 
 export const SKINS = {

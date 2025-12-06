@@ -12,7 +12,7 @@ export class Menu {
 
         // Bind click event
         this.handleClick = this.handleClick.bind(this);
-        window.addEventListener('mousedown', this.handleClick);
+        // window.addEventListener('mousedown', this.handleClick); // Removed as Game handles it
     }
 
     handleClick(e) {

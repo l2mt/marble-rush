@@ -1,6 +1,10 @@
 import { TILE_SIZE, TILE_MAP, COLORS } from '../utils/constants.js';
 import { Enemy } from '../entities/Enemy.js';
+import { FlyingEnemy } from '../entities/FlyingEnemy.js';
+import { ShootingEnemy } from '../entities/ShootingEnemy.js';
 import { Collectible } from '../entities/Collectible.js';
+import { Boss } from '../entities/Boss.js';
+import { Checkpoint } from '../entities/Checkpoint.js';
 
 export class Level {
     constructor(levelConfig) {
@@ -31,7 +35,12 @@ export class Level {
 
         this.width = this.cols * TILE_SIZE;
         this.height = this.rows * TILE_SIZE;
-        this.enemies = []; this.collectibles = [];
+        this.enemies = [];
+        this.flyingEnemies = [];
+        this.shootingEnemies = [];
+        this.collectibles = [];
+        this.boss = null; // Will be set if boss tile is found
+        this.checkpoints = []; // Array of checkpoints
         this.parseEntities();
     }
     parseEntities() {
@@ -41,10 +50,14 @@ export class Level {
                 if (cell === 2) { this.startX = c * TILE_SIZE + TILE_SIZE / 2; this.startY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
                 else if (cell === 3) { this.goalX = c * TILE_SIZE + TILE_SIZE / 2; this.goalY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
                 else if (cell === 9) { this.enemies.push(new Enemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
+                else if (cell === 21) { this.flyingEnemies.push(new FlyingEnemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
+                else if (cell === 22) { this.shootingEnemies.push(new ShootingEnemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
                 else if (cell === 8) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'P')); this.grid[r][c] = 0; }
                 else if (cell === 16) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'C')); this.grid[r][c] = 0; }
                 else if (cell === 17) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'FireFlower')); this.grid[r][c] = 0; }
                 else if (cell === 18) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'IceFlower')); this.grid[r][c] = 0; }
+                else if (cell === 19) { this.boss = new Boss(c * TILE_SIZE, r * TILE_SIZE); this.grid[r][c] = 0; }
+                else if (cell === 20) { this.checkpoints.push(new Checkpoint(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
             }
         }
     }
@@ -55,7 +68,14 @@ export class Level {
         if (row >= this.rows) return { type: 4 };
         return { type: this.grid[row][col], x: col * TILE_SIZE, y: row * TILE_SIZE };
     }
-    update(dt) { this.enemies.forEach(e => e.update(dt, this)); this.collectibles.forEach(c => c.update(dt)); }
+    update(dt, player, particles) {
+        this.enemies.forEach(e => e.update(dt, this));
+        this.flyingEnemies.forEach(e => e.update(dt, this));
+        this.shootingEnemies.forEach(e => e.update(dt, this, player, particles));
+        this.collectibles.forEach(c => c.update(dt));
+        this.checkpoints.forEach(c => c.update(dt));
+        if (this.boss) this.boss.update(dt, this, player, particles);
+    }
 
     draw(ctx, camera) {
         const startCol = Math.floor(camera.x / TILE_SIZE);
@@ -98,22 +118,29 @@ export class Level {
             }
         }
 
-        // Goal
-        const gx = this.goalX - camera.x; const gy = this.goalY - camera.y;
-        ctx.fillStyle = COLORS.goal;
-        const pulse = Math.sin(Date.now() / 150) * 8;
-        ctx.beginPath();
-        // Star shape approximation
-        for (let i = 0; i < 5; i++) {
-            ctx.lineTo(Math.cos((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gx,
-                -Math.sin((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gy);
-            ctx.lineTo(Math.cos((54 + i * 72) / 180 * Math.PI) * 10 + gx,
-                -Math.sin((54 + i * 72) / 180 * Math.PI) * 10 + gy);
+        // Goal - only show if boss is defeated (or no boss)
+        const bossDefeated = !this.boss || this.boss.state === 'DEAD';
+        if (bossDefeated) {
+            const gx = this.goalX - camera.x; const gy = this.goalY - camera.y;
+            ctx.fillStyle = COLORS.goal;
+            const pulse = Math.sin(Date.now() / 150) * 8;
+            ctx.beginPath();
+            // Star shape approximation
+            for (let i = 0; i < 5; i++) {
+                ctx.lineTo(Math.cos((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gx,
+                    -Math.sin((18 + i * 72) / 180 * Math.PI) * (20 + pulse) + gy);
+                ctx.lineTo(Math.cos((54 + i * 72) / 180 * Math.PI) * 10 + gx,
+                    -Math.sin((54 + i * 72) / 180 * Math.PI) * 10 + gy);
+            }
+            ctx.closePath();
+            ctx.fill();
         }
-        ctx.closePath();
-        ctx.fill();
 
         this.enemies.forEach(e => e.draw(ctx, camera));
+        this.flyingEnemies.forEach(e => e.draw(ctx, camera));
+        this.shootingEnemies.forEach(e => e.draw(ctx, camera));
         this.collectibles.forEach(c => c.draw(ctx, camera));
+        this.checkpoints.forEach(c => c.draw(ctx, camera));
+        if (this.boss) this.boss.draw(ctx, camera);
     }
 }

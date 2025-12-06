@@ -4,7 +4,7 @@ import { Projectile } from './Projectile.js';
 export class Player {
     constructor(x, y, particles) {
         this.particles = particles; this.x = x; this.y = y; this.radius = 14;
-        this.vx = 0; this.vy = 0; this.moveSpeed = 450; this.jumpForce = 650;
+        this.vx = 0; this.vy = 0; this.moveSpeed = 450; this.jumpForce = 780;
         this.isGrounded = false; this.canDoubleJump = false; this.jumpsRemaining = 0;
         this.skin = SKINS.BLUE;
         this.score = 0;
@@ -54,11 +54,11 @@ export class Player {
         this.x += this.vx * dt;
         if (this.x < this.radius) { this.x = this.radius; this.vx = 0; }
         if (this.x > level.width - this.radius) { this.x = level.width - this.radius; this.vx = 0; }
-        this.handleCollisions(level, false);
+        this.handleCollisions(level, false, dt);
 
         this.isGrounded = false;
         this.y += this.vy * dt;
-        this.handleCollisions(level, true);
+        this.handleCollisions(level, true, dt);
 
         this.updateProjectiles(dt, level);
 
@@ -85,7 +85,7 @@ export class Player {
         this.projectiles = this.projectiles.filter(p => p.active);
     }
 
-    handleCollisions(level, vertical) {
+    handleCollisions(level, vertical, dt) {
         const buffer = 5;
         let checkPoints;
 
@@ -107,8 +107,14 @@ export class Player {
                 if (tile.type === 1 || tile.type === 10) {
                     // Semisolid check (10)
                     if (tile.type === 10) {
-                        if (vertical && this.vy >= 0 && this.y + this.radius <= tile.y + 10) {
-                            // Treat as solid only if falling and above
+                        if (vertical && this.vy >= 0) {
+                            // Check if we were previously above the platform
+                            const prevY = this.y - (this.vy * dt);
+                            if (prevY + this.radius <= tile.y + 5) { // +5 epsilon
+                                // Valid landing
+                            } else {
+                                continue; // Ignore collision
+                            }
                         } else {
                             continue; // Ignore collision
                         }
@@ -125,6 +131,18 @@ export class Player {
                             this.vy = 0;
                         }
                     } else { // Horizontal
+                        // Corner slip logic: if hitting wall and there's air above, nudge up
+                        if (this.vx !== 0) {
+                            const aboveTile = level.getTileAt(p.x, p.y - TILE_SIZE);
+                            if (!aboveTile || aboveTile.type === 0) {
+                                // There's air above, try to slip over corner
+                                if (Math.abs(this.vy) < 100) {
+                                    this.y -= 4; // Nudge up to slip over
+                                    return; // Don't stop horizontal movement
+                                }
+                            }
+                        }
+
                         if (this.vx > 0) this.x = tile.x - this.radius;
                         else this.x = tile.x + TILE_SIZE + this.radius;
                         this.vx = 0;
@@ -161,6 +179,71 @@ export class Player {
                 } else { return 'DEAD'; }
             }
         }
+
+        // Boss collision
+        if (level.boss && level.boss.state !== 'DEAD') {
+            const boss = level.boss;
+            // Check AABB collision
+            if (this.x + this.radius > boss.x && this.x - this.radius < boss.x + boss.width &&
+                this.y + this.radius > boss.y && this.y - this.radius < boss.y + boss.height) {
+
+                // Stomp check: player falling AND player bottom is above boss center
+                const playerBottom = this.y + this.radius;
+                const bossCenter = boss.y + boss.height / 2;
+
+                if (this.vy > 0 && playerBottom < bossCenter) {
+                    // Player jumped on boss - damage boss
+                    const defeated = boss.takeDamage(1, this.particles);
+                    this.vy = -500; // Bounce off higher
+                    this.score += 200; // Bonus points for hitting boss
+                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+
+                    if (defeated) {
+                        // Boss defeated - trigger win condition
+                        return 'BOSS_DEFEATED';
+                    }
+                } else {
+                    // Player touched boss from side/bottom - death
+                    return 'DEAD';
+                }
+            }
+        }
+
+        // Flying Enemies
+        for (const enemy of level.flyingEnemies) {
+            if (enemy.isDead) continue;
+            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
+                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
+                if (this.vy > 0 && this.y < enemy.y + 10) {
+                    enemy.isDead = true; this.vy = -400; this.score += 150;
+                    this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
+                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                } else { return 'DEAD'; }
+            }
+        }
+
+        // Shooting Enemies
+        for (const enemy of level.shootingEnemies) {
+            if (enemy.isDead) continue;
+            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
+                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
+                if (this.vy > 0 && this.y < enemy.y + 10) {
+                    enemy.isDead = true; this.vy = -400; this.score += 150;
+                    this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
+                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                } else { return 'DEAD'; }
+            }
+
+            // Check projectile collision
+            for (const proj of enemy.projectiles) {
+                if (!proj.active) continue;
+                const dx = this.x - proj.x;
+                const dy = this.y - proj.y;
+                if (dx * dx + dy * dy < (this.radius + proj.radius) * (this.radius + proj.radius)) {
+                    return 'DEAD';
+                }
+            }
+        }
         // Collectibles
         for (const c of level.collectibles) {
             if (c.collected) continue;
@@ -184,9 +267,12 @@ export class Player {
                 }
             }
         }
-        // Goal
-        const gdx = this.x - level.goalX; const gdy = this.y - level.goalY;
-        if (gdx * gdx + gdy * gdy < 1600) return 'WIN';
+        // Goal - only accessible if boss is defeated or no boss exists
+        const bossDefeated = !level.boss || level.boss.state === 'DEAD';
+        if (bossDefeated) {
+            const gdx = this.x - level.goalX; const gdy = this.y - level.goalY;
+            if (gdx * gdx + gdy * gdy < 1600) return 'WIN';
+        }
         return null;
     }
 

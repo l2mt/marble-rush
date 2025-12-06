@@ -1,0 +1,86 @@
+import { TILE_SIZE, COLORS } from '../utils/constants.js';
+
+export class Checkpoint {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.activated = false;
+        this.animationTimer = 0;
+        this.glowIntensity = 0;
+    }
+
+    update(dt) {
+        this.animationTimer += dt * 3; // Animation speed
+        this.glowIntensity = (Math.sin(this.animationTimer) + 1) * 0.5; // 0 to 1
+    }
+
+    checkActivation(playerX, playerY, particles) {
+        if (this.activated) return false;
+
+        // Check if player is close enough
+        const dx = playerX - (this.x + TILE_SIZE / 2);
+        const dy = playerY - (this.y + TILE_SIZE / 2);
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 50) { // Activation radius
+            this.activated = true;
+
+            // Visual feedback
+            if (particles) {
+                particles.emit(this.x + TILE_SIZE/2, this.y + TILE_SIZE/2, 'sparkle', 15);
+            }
+
+            return { x: this.x + TILE_SIZE/2, y: this.y + TILE_SIZE/2 }; // Return checkpoint position
+        }
+
+        return false;
+    }
+
+    draw(ctx, camera) {
+        const sx = this.x - camera.x;
+        const sy = this.y - camera.y;
+
+        if (this.activated) {
+            // Activated checkpoint - golden flag
+            ctx.fillStyle = '#FFD700'; // Gold
+            ctx.fillRect(sx + 10, sy, 20, 40);
+
+            // Flag pole
+            ctx.fillStyle = '#8B4513'; // Brown
+            ctx.fillRect(sx + 18, sy, 4, 40);
+
+            // Check mark
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(sx + 12, sy + 15);
+            ctx.lineTo(sx + 18, sy + 25);
+            ctx.lineTo(sx + 28, sy + 10);
+            ctx.stroke();
+
+        } else {
+            // Inactive checkpoint - blue flag with glow
+            // Glow effect
+            const glowAlpha = this.glowIntensity * 0.3;
+            ctx.fillStyle = `rgba(0, 191, 255, ${glowAlpha})`; // Deep sky blue
+            ctx.beginPath();
+            ctx.arc(sx + TILE_SIZE/2, sy + TILE_SIZE/2, 25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Flag
+            ctx.fillStyle = '#4169E1'; // Royal blue
+            ctx.fillRect(sx + 10, sy, 20, 30);
+
+            // Pole
+            ctx.fillStyle = '#8B4513'; // Brown
+            ctx.fillRect(sx + 18, sy, 4, 40);
+
+            // Pulsing indicator
+            const pulseSize = 5 + this.glowIntensity * 3;
+            ctx.fillStyle = `rgba(255, 255, 0, ${this.glowIntensity})`;
+            ctx.beginPath();
+            ctx.arc(sx + TILE_SIZE/2, sy + 10, pulseSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+}
