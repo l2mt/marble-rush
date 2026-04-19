@@ -1,5 +1,8 @@
 import { GRAVITY, TERMINAL_VELOCITY, SKINS, TILE_SIZE, PROJECTILE, COLORS } from '../utils/constants.js';
 import { Projectile } from './Projectile.js';
+import { audio } from '../core/Audio.js';
+
+export const MAX_LIVES = 3;
 
 export class Player {
     constructor(x, y, particles) {
@@ -8,6 +11,7 @@ export class Player {
         this.isGrounded = false; this.canDoubleJump = false; this.jumpsRemaining = 0;
         this.skin = SKINS.BLUE;
         this.score = 0;
+        this.lives = MAX_LIVES;
         this.projectiles = [];
         this.power = null; // 'fire' | 'ice'
         this.shotCooldown = 0;
@@ -41,10 +45,12 @@ export class Player {
                 this.vy = -this.jumpForce;
                 this.particles.emit(this.x, this.y + this.radius, 'dust', 5);
                 this.isGrounded = false;
+                audio.play('jump');
             } else if (this.canDoubleJump && this.jumpsRemaining > 0) {
                 this.vy = -this.jumpForce * 0.9;
                 this.jumpsRemaining--;
                 this.particles.emit(this.x, this.y, 'sparkle', 8);
+                audio.play('double_jump');
             }
         }
 
@@ -62,7 +68,12 @@ export class Player {
 
         this.updateProjectiles(dt, level);
 
-        return this.checkInteractions(level);
+        const result = this.checkInteractions(level, dt);
+        if (this.projectileBossDefeated && result !== 'DEAD') {
+            this.score += 500;
+            return 'BOSS_DEFEATED';
+        }
+        return result;
     }
 
     tryShoot() {
@@ -73,13 +84,16 @@ export class Player {
         const spawnY = this.y;
         this.projectiles.push(new Projectile(spawnX, spawnY, dir, this.power));
         this.shotCooldown = PROJECTILE.cooldown[this.power];
+        audio.play('shoot');
     }
 
     updateProjectiles(dt, level) {
         let gainedScore = 0;
+        this.projectileBossDefeated = false;
         for (const projectile of this.projectiles) {
-            const res = projectile.update(dt, level, level.enemies, this.particles);
+            const res = projectile.update(dt, level, this.particles);
             if (res.hitEnemy) gainedScore += 100;
+            if (res.bossDefeated) this.projectileBossDefeated = true;
         }
         if (gainedScore > 0) this.score += gainedScore;
         this.projectiles = this.projectiles.filter(p => p.active);
@@ -154,16 +168,23 @@ export class Player {
                     this.vy = -1200; // Super bounce
                     this.isGrounded = false;
                     this.particles.emit(this.x, this.y + this.radius, 'dust', 8);
+                    audio.play('spring');
                 }
                 else if (tile.type === 14) { // Boost Right
                     this.vx = 800;
                     this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
+                    audio.play('boost');
+                }
+                else if (tile.type === 15) { // Boost Left
+                    this.vx = -800;
+                    this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
+                    audio.play('boost');
                 }
             }
         }
     }
 
-    checkInteractions(level) {
+    checkInteractions(level, dt = 1 / 60) {
         const tile = level.getTileAt(this.x, this.y);
         if (tile && tile.type === 4) return 'DEAD';
 
@@ -176,6 +197,7 @@ export class Player {
                     enemy.isDead = true; this.vy = -400; this.score += 100;
                     this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
                     this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                    audio.play('enemy_death');
                 } else { return 'DEAD'; }
             }
         }
@@ -187,16 +209,21 @@ export class Player {
             if (this.x + this.radius > boss.x && this.x - this.radius < boss.x + boss.width &&
                 this.y + this.radius > boss.y && this.y - this.radius < boss.y + boss.height) {
 
-                // Stomp check: player falling AND player bottom is above boss center
+                // Stomp check: player was above the boss last frame and is now descending.
+                // Using previous position avoids missing stomps when the overlap in this
+                // frame is large (fast fall, tall boss, lag spike, or boss rushing upward).
                 const playerBottom = this.y + this.radius;
-                const bossCenter = boss.y + boss.height / 2;
+                const prevPlayerBottom = playerBottom - this.vy * dt;
+                const wasAboveBossTop = prevPlayerBottom <= boss.y + 4;
 
-                if (this.vy > 0 && playerBottom < bossCenter) {
+                if (this.vy > 0 && wasAboveBossTop) {
                     // Player jumped on boss - damage boss
                     const defeated = boss.takeDamage(1, this.particles);
+                    this.y = boss.y - this.radius; // Snap to boss top to avoid re-collision
                     this.vy = -500; // Bounce off higher
                     this.score += 200; // Bonus points for hitting boss
                     this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                    audio.play(defeated ? 'boss_defeated' : 'boss_hit');
 
                     if (defeated) {
                         // Boss defeated - trigger win condition
@@ -218,6 +245,7 @@ export class Player {
                     enemy.isDead = true; this.vy = -400; this.score += 150;
                     this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
                     this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                    audio.play('enemy_death');
                 } else { return 'DEAD'; }
             }
         }
@@ -231,6 +259,7 @@ export class Player {
                     enemy.isDead = true; this.vy = -400; this.score += 150;
                     this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
                     this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+                    audio.play('enemy_death');
                 } else { return 'DEAD'; }
             }
 
@@ -253,17 +282,21 @@ export class Player {
                 if (c.type === 'P') {
                     this.canDoubleJump = true; this.jumpsRemaining = 1;
                     this.particles.emit(c.x, c.y, 'powerup', 10);
+                    audio.play('powerup');
                 } else if (c.type === 'FireFlower') {
                     this.power = 'fire';
                     this.shotCooldown = 0;
                     this.particles.emit(c.x, c.y, 'powerup', 10);
+                    audio.play('powerup');
                 } else if (c.type === 'IceFlower') {
                     this.power = 'ice';
                     this.shotCooldown = 0;
                     this.particles.emit(c.x, c.y, 'sparkle', 10);
+                    audio.play('powerup');
                 } else { // Coin
                     this.score += 50;
                     this.particles.emit(c.x, c.y, 'sparkle', 5);
+                    audio.play('coin');
                 }
             }
         }

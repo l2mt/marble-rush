@@ -9,10 +9,20 @@ import { Checkpoint } from '../entities/Checkpoint.js';
 export class Level {
     constructor(levelConfig) {
         this.name = levelConfig.name;
+        this.bossType = levelConfig.bossType || 'crusher';
 
         // Normalize grid width
         const rowsRaw = levelConfig.data;
         this.rows = rowsRaw.length;
+
+        // Validation: rows must be strings and ideally same length
+        const rowLengths = rowsRaw.map(r => r.length);
+        const maxRowLen = Math.max(...rowLengths);
+        const minRowLen = Math.min(...rowLengths);
+        if (maxRowLen !== minRowLen) {
+            console.warn(`[Level ${this.name}] Inconsistent row lengths (min=${minRowLen}, max=${maxRowLen}). Padding shorter rows to max.`);
+        }
+
         // Calculate max length based on TRIMMED ENDS to avoid huge empty spaces
         let maxContentIndex = 0;
         rowsRaw.forEach(row => {
@@ -26,12 +36,23 @@ export class Level {
         const maxCols = maxContentIndex + 2; // +2 padding
         this.cols = maxCols;
 
+        // Validation: warn about unknown characters
+        const unknownChars = new Set();
         this.grid = rowsRaw.map(rowStr => {
             // Pad or Trim to exactly maxCols
             let padded = rowStr.padEnd(maxCols, ' ');
             if (padded.length > maxCols) padded = padded.substring(0, maxCols);
-            return padded.split('').map(char => TILE_MAP[char] || 0);
+            return padded.split('').map(char => {
+                if (TILE_MAP[char] === undefined && char !== ' ') {
+                    unknownChars.add(char);
+                    return 0;
+                }
+                return TILE_MAP[char] ?? 0;
+            });
         });
+        if (unknownChars.size > 0) {
+            console.warn(`[Level ${this.name}] Unknown tile characters ignored: ${[...unknownChars].join(', ')}`);
+        }
 
         this.width = this.cols * TILE_SIZE;
         this.height = this.rows * TILE_SIZE;
@@ -42,6 +63,17 @@ export class Level {
         this.boss = null; // Will be set if boss tile is found
         this.checkpoints = []; // Array of checkpoints
         this.parseEntities();
+
+        if (this.startX === undefined) {
+            console.warn(`[Level ${this.name}] No start (S) tile found. Using (40, 40).`);
+            this.startX = TILE_SIZE;
+            this.startY = TILE_SIZE;
+        }
+        if (this.goalX === undefined) {
+            console.warn(`[Level ${this.name}] No goal (G) tile found. Level is unwinnable without one.`);
+            this.goalX = this.width - TILE_SIZE;
+            this.goalY = TILE_SIZE;
+        }
     }
     parseEntities() {
         for (let r = 0; r < this.rows; r++) {
@@ -56,7 +88,7 @@ export class Level {
                 else if (cell === 16) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'C')); this.grid[r][c] = 0; }
                 else if (cell === 17) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'FireFlower')); this.grid[r][c] = 0; }
                 else if (cell === 18) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'IceFlower')); this.grid[r][c] = 0; }
-                else if (cell === 19) { this.boss = new Boss(c * TILE_SIZE, r * TILE_SIZE); this.grid[r][c] = 0; }
+                else if (cell === 19) { this.boss = new Boss(c * TILE_SIZE, r * TILE_SIZE, this.bossType); this.grid[r][c] = 0; }
                 else if (cell === 20) { this.checkpoints.push(new Checkpoint(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
             }
         }
@@ -68,10 +100,22 @@ export class Level {
         if (row >= this.rows) return { type: 4 };
         return { type: this.grid[row][col], x: col * TILE_SIZE, y: row * TILE_SIZE };
     }
-    update(dt, player, particles) {
-        this.enemies.forEach(e => e.update(dt, this));
-        this.flyingEnemies.forEach(e => e.update(dt, this));
-        this.shootingEnemies.forEach(e => e.update(dt, this, player, particles));
+    update(dt, player, particles, camera) {
+        const MARGIN = 200; // Pixels outside viewport to keep active
+        const cullingOn = !!camera;
+        const viewLeft = cullingOn ? camera.x - MARGIN : 0;
+        const viewRight = cullingOn ? camera.x + camera.width + MARGIN : Infinity;
+        const viewTop = cullingOn ? camera.y - MARGIN : 0;
+        const viewBottom = cullingOn ? camera.y + camera.height + MARGIN : Infinity;
+
+        const inView = (e) => !cullingOn ||
+            (e.x + (e.width || 40) >= viewLeft && e.x <= viewRight &&
+             e.y + (e.height || 40) >= viewTop && e.y <= viewBottom);
+
+        this.enemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, this); });
+        this.flyingEnemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, this); });
+        // Shooting enemies need a wider view so their shots can still travel on-screen
+        this.shootingEnemies.forEach(e => { if (inView(e) || e.projectiles.length > 0 || e.isDead) e.update(dt, this, player, particles); });
         this.collectibles.forEach(c => c.update(dt));
         this.checkpoints.forEach(c => c.update(dt));
         if (this.boss) this.boss.update(dt, this, player, particles);
@@ -109,6 +153,10 @@ export class Level {
                     ctx.fillStyle = '#333'; ctx.fillRect(x, y + 30, TILE_SIZE, 10);
                     ctx.fillStyle = COLORS.boost;
                     ctx.beginPath(); ctx.moveTo(x + 10, y + 25); ctx.lineTo(x + 30, y + 35); ctx.lineTo(x + 10, y + 45); ctx.fill();
+                } else if (type === 15) { // Boost Left
+                    ctx.fillStyle = '#333'; ctx.fillRect(x, y + 30, TILE_SIZE, 10);
+                    ctx.fillStyle = COLORS.boost;
+                    ctx.beginPath(); ctx.moveTo(x + 30, y + 25); ctx.lineTo(x + 10, y + 35); ctx.lineTo(x + 30, y + 45); ctx.fill();
                 } else if (type === 10) { // Platform (Semisolid)
                     ctx.fillStyle = '#8D6E63'; // Wood color
                     ctx.fillRect(x, y, TILE_SIZE, 12);

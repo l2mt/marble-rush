@@ -39,9 +39,19 @@ export class Particle {
     }
 }
 
+const MAX_PARTICLES = 500;
+
 export class ParticleSystem {
     constructor() { this.particles = []; }
-    emit(x, y, type, count = 5) { for (let i = 0; i < count; i++) this.particles.push(new Particle(x, y, type)); }
+    emit(x, y, type, count = 5) {
+        for (let i = 0; i < count; i++) {
+            if (this.particles.length >= MAX_PARTICLES) {
+                // Evict the oldest lower-priority particle
+                this.particles.shift();
+            }
+            this.particles.push(new Particle(x, y, type));
+        }
+    }
     update(dt) { this.particles.forEach(p => p.update(dt)); this.particles = this.particles.filter(p => p.life > 0); }
     draw(ctx, camera) { this.particles.forEach(p => p.draw(ctx, camera)); }
 }

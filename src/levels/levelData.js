@@ -1,6 +1,7 @@
 export const LEVELS = [
     {
         name: "1. Green Hill Zone",
+        bossType: "crusher",
         data: [
             "                    o         o         o                    o         o                     ",
             "                                                                                             ",
@@ -15,6 +16,7 @@ export const LEVELS = [
     },
     {
         name: "2. Speed Highway",
+        bossType: "mecha",
         data: [
             "                                             o    o      o     o      o    F           ",
             "                    oo                       F        o     o       I                  ",
@@ -28,6 +30,7 @@ export const LEVELS = [
     },
     {
         name: "3. Kaizo Jump",
+        bossType: "gravity",
         data: [
             "                                                        o   o    o           ",
             "                                                                              ",

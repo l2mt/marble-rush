@@ -69,8 +69,9 @@ export class Menu {
         }
 
         ctx.textAlign = 'center';
-        ctx.font = '16px Segoe UI'; ctx.fillStyle = '#ccc';
-        ctx.fillText("Controls: WASD / Arrows to Move & Jump", this.width / 2, this.height - 50);
+        ctx.font = '14px Segoe UI'; ctx.fillStyle = '#ccc';
+        ctx.fillText("Move: WASD / Arrows  ·  Jump: W / Space  ·  Shoot: F", this.width / 2, this.height - 70);
+        ctx.fillText("Pause: P / Esc  ·  Main Menu: M  ·  Mute: N", this.width / 2, this.height - 50);
         ctx.fillText("Double Jump available with Powerup!", this.width / 2, this.height - 30);
     }
 }

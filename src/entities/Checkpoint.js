@@ -1,4 +1,5 @@
 import { TILE_SIZE, COLORS } from '../utils/constants.js';
+import { audio } from '../core/Audio.js';
 
 export class Checkpoint {
     constructor(x, y) {
@@ -29,6 +30,7 @@ export class Checkpoint {
             if (particles) {
                 particles.emit(this.x + TILE_SIZE/2, this.y + TILE_SIZE/2, 'sparkle', 15);
             }
+            audio.play('checkpoint');
 
             return { x: this.x + TILE_SIZE/2, y: this.y + TILE_SIZE/2 }; // Return checkpoint position
         }

@@ -74,6 +74,7 @@ export class ShootingEnemy {
     update(dt, level, player, particles) {
         if (this.isDead) {
             this.squishTimer += dt;
+            this.projectiles = []; // Clear any in-flight shots so they can't kill after death
             return;
         }
 
@@ -85,7 +86,7 @@ export class ShootingEnemy {
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < this.detectionRange && this.shootCooldown <= 0) {
-            const direction = Math.sign(dx);
+            const direction = Math.sign(dx) || 1;
             this.projectiles.push(new EnemyProjectile(
                 this.x + this.width / 2,
                 this.y + this.height / 2,

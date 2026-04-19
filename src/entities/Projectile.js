@@ -1,4 +1,5 @@
 import { PROJECTILE, COLORS } from '../utils/constants.js';
+import { audio } from '../core/Audio.js';
 
 export class Projectile {
     constructor(x, y, direction, type) {
@@ -22,10 +23,10 @@ export class Projectile {
         }
     }
 
-    update(dt, level, enemies, particles) {
-        if (!this.active) return { hitEnemy: false };
+    update(dt, level, particles) {
+        if (!this.active) return { hitEnemy: false, bossDefeated: false };
         this.life -= dt;
-        if (this.life <= 0) { this.active = false; return { hitEnemy: false }; }
+        if (this.life <= 0) { this.active = false; return { hitEnemy: false, bossDefeated: false }; }
 
         if (this.gravity) this.vy += this.gravity * dt;
         this.x += this.vx * dt;
@@ -34,29 +35,48 @@ export class Projectile {
         // Offscreen/out of bounds
         if (this.x < -this.radius || this.x > level.width + this.radius || this.y > level.height + this.radius || this.y < -this.radius) {
             this.active = false;
-            return { hitEnemy: false };
+            return { hitEnemy: false, bossDefeated: false };
         }
 
-        // World collision (treat any non-empty tile as blocking)
+        // World collision (treat any non-empty tile as blocking, but pass through semisolids and decorative types)
         const tile = level.getTileAt(this.x, this.y);
-        if (tile && tile.type !== 0) {
+        const blockingTypes = [1]; // Only solid walls stop projectiles
+        if (tile && blockingTypes.includes(tile.type)) {
             this.active = false;
             if (particles) particles.emit(this.x, this.y, 'sparkle', 4);
-            return { hitEnemy: false };
+            return { hitEnemy: false, bossDefeated: false };
         }
 
-        // Enemy collision
-        for (const enemy of enemies) {
-            if (enemy.isDead) continue;
-            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
-                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
-                enemy.isDead = true;
-                this.active = false;
-                if (particles) particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 6);
-                return { hitEnemy: true };
+        // Check collision vs every enemy type
+        const enemyLists = [level.enemies, level.flyingEnemies, level.shootingEnemies];
+        for (const list of enemyLists) {
+            if (!list) continue;
+            for (const enemy of list) {
+                if (enemy.isDead) continue;
+                if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
+                    this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
+                    enemy.isDead = true;
+                    this.active = false;
+                    if (particles) particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 6);
+                    audio.play('enemy_death');
+                    return { hitEnemy: true, bossDefeated: false };
+                }
             }
         }
-        return { hitEnemy: false };
+
+        // Boss collision
+        if (level.boss && level.boss.state !== 'DEAD') {
+            const boss = level.boss;
+            if (this.x + this.radius > boss.x && this.x - this.radius < boss.x + boss.width &&
+                this.y + this.radius > boss.y && this.y - this.radius < boss.y + boss.height) {
+                const defeated = boss.takeDamage(1, particles);
+                this.active = false;
+                audio.play(defeated ? 'boss_defeated' : 'boss_hit');
+                return { hitEnemy: true, bossDefeated: defeated };
+            }
+        }
+
+        return { hitEnemy: false, bossDefeated: false };
     }
 
     draw(ctx, camera) {
