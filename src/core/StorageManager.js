@@ -1,4 +1,6 @@
 const STORAGE_KEY = 'marble_rush_highscores_v1';
+const NAME_KEY = 'marble_rush_player_name_v1';
+const MAX_NAME_LENGTH = 16;
 
 export class StorageManager {
     constructor(storage = (typeof window !== 'undefined' ? window.localStorage : null)) {
@@ -18,9 +20,29 @@ export class StorageManager {
         }
     }
 
-    saveScore(level, score) {
+    getPlayerName() {
+        if (!this.storage) return '';
+        try {
+            return this.storage.getItem(NAME_KEY) || '';
+        } catch (err) {
+            return '';
+        }
+    }
+
+    setPlayerName(name) {
+        if (!this.storage) return;
+        const clean = String(name || '').slice(0, MAX_NAME_LENGTH);
+        try {
+            this.storage.setItem(NAME_KEY, clean);
+        } catch (err) {
+            console.warn('StorageManager: failed to save player name', err);
+        }
+    }
+
+    saveScore(level, score, name = null) {
         if (!this.storage || level == null || score == null) return;
-        const entry = { level, score, ts: Date.now() };
+        const trimmed = name && String(name).trim().slice(0, MAX_NAME_LENGTH);
+        const entry = { level, score, name: trimmed || null, ts: Date.now() };
         const scores = this.getHighScores()
             .concat(entry)
             .sort((a, b) => {

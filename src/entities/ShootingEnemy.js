@@ -1,4 +1,5 @@
-import { TILE_SIZE, COLORS } from '../utils/constants.js';
+import { TILE_SIZE } from '../utils/constants.js';
+import { drawSprite } from '../utils/spriteAssets.js';
 
 export class EnemyProjectile {
     constructor(x, y, direction) {
@@ -100,25 +101,32 @@ export class ShootingEnemy {
         this.projectiles = this.projectiles.filter(p => p.active);
     }
 
-    draw(ctx, camera) {
+    draw(ctx, camera, theme = null) {
         if (this.isDead && this.squishTimer > 0.5) return;
 
         const sx = this.x - camera.x;
         const sy = this.y - camera.y;
+        if (drawSprite(ctx, 'enemyShooter', sx - 6, sy - 10, this.width + 12, this.height + 14)) {
+            this.projectiles.forEach(p => p.draw(ctx, camera));
+            return;
+        }
+        const pot = theme ? theme.platformDark : '#8B4513';
+        const body = this.isDead ? '#555' : (theme ? theme.tileTop : '#2ECC71');
+        const mouth = theme ? theme.hazardDark : '#C0392B';
 
         // Plant pot
-        ctx.fillStyle = '#8B4513';
+        ctx.fillStyle = pot;
         ctx.fillRect(sx + 8, sy + 25, 24, 15);
 
         // Plant body
-        ctx.fillStyle = this.isDead ? '#555' : '#2ECC71';
+        ctx.fillStyle = body;
         ctx.beginPath();
         ctx.ellipse(sx + 20, sy + 20, 12, 15, 0, 0, Math.PI * 2);
         ctx.fill();
 
         if (!this.isDead) {
             // Mouth (shooting)
-            ctx.fillStyle = '#C0392B';
+            ctx.fillStyle = mouth;
             ctx.beginPath();
             ctx.arc(sx + 20, sy + 22, 6, 0, Math.PI);
             ctx.fill();

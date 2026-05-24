@@ -18,6 +18,120 @@ export const COLORS = {
     projectileIce: '#4FC3F7'
 };
 
+export const VISUAL_THEMES = {
+    hill: {
+        skyTop: '#18B9E6',
+        skyBottom: '#087998',
+        far: '#4DB56F',
+        mid: '#16856A',
+        near: '#076B70',
+        cloud: 'rgba(255, 255, 255, 0.62)',
+        tileTop: '#8AD64F',
+        tileTopDark: '#4D9A2D',
+        tileBody: '#6B432F',
+        tileBodyDark: '#3C241A',
+        platform: '#A46C42',
+        platformDark: '#5E3828',
+        accent: '#FFD45A',
+        hazard: '#DADDE2',
+        hazardDark: '#77808C',
+        checkpoint: '#FFD75A',
+        checkpointIdle: '#3F7DFF'
+    },
+    speed: {
+        skyTop: '#35106B',
+        skyBottom: '#10172F',
+        far: '#6330A2',
+        mid: '#2A4E8B',
+        near: '#111B38',
+        cloud: 'rgba(255, 137, 246, 0.22)',
+        tileTop: '#39E9FF',
+        tileTopDark: '#1476D4',
+        tileBody: '#20283F',
+        tileBodyDark: '#0B0F1E',
+        platform: '#303C59',
+        platformDark: '#111827',
+        accent: '#FF4DE1',
+        hazard: '#CCD6FF',
+        hazardDark: '#65718F',
+        checkpoint: '#32F5FF',
+        checkpointIdle: '#FF4DE1'
+    },
+    kaizo: {
+        skyTop: '#9FDBFF',
+        skyBottom: '#6E9EC3',
+        far: '#BFC8C0',
+        mid: '#81978C',
+        near: '#52675E',
+        cloud: 'rgba(255, 255, 255, 0.5)',
+        tileTop: '#8CB78E',
+        tileTopDark: '#456D53',
+        tileBody: '#737D76',
+        tileBodyDark: '#3C4644',
+        platform: '#8E968D',
+        platformDark: '#555E59',
+        accent: '#FF7748',
+        hazard: '#E7E9EB',
+        hazardDark: '#6F767C',
+        checkpoint: '#6EE7FF',
+        checkpointIdle: '#7D5CFF'
+    },
+    neon: {
+        skyTop: '#08091D',
+        skyBottom: '#15072D',
+        far: '#2E155E',
+        mid: '#12335E',
+        near: '#090D1F',
+        cloud: 'rgba(255, 0, 156, 0.18)',
+        tileTop: '#FF2AC3',
+        tileTopDark: '#7D2CFF',
+        tileBody: '#181B2B',
+        tileBodyDark: '#050711',
+        platform: '#242942',
+        platformDark: '#0B0F1D',
+        accent: '#27E6FF',
+        hazard: '#F4F7FF',
+        hazardDark: '#A720FF',
+        checkpoint: '#FF2AC3',
+        checkpointIdle: '#27E6FF'
+    }
+};
+
+export const BACKGROUND_IMAGES = {
+    hill: '/assets/backgrounds/green-hill.png',
+    speed: '/assets/backgrounds/speed-highway.png',
+    kaizo: '/assets/backgrounds/kaizo-jump.png',
+    neon: '/assets/backgrounds/neon-skyline.png'
+};
+
+export const SPRITE_IMAGES = {
+    enemyBlock: '/assets/sprites/processed/enemy-block.png',
+    enemyFlying: '/assets/sprites/processed/enemy-flying.png',
+    enemyShooter: '/assets/sprites/processed/enemy-shooter.png',
+    bossCrusher: '/assets/sprites/processed/boss-crusher.png',
+    bossMecha: '/assets/sprites/processed/boss-mecha.png',
+    bossGravity: '/assets/sprites/processed/boss-gravity.png',
+    bossSkyline: '/assets/sprites/processed/boss-skyline.png'
+};
+
+export const UI_COLORS = {
+    white: '#FFFFFF',
+    black: '#000000',
+    hudShadow: 'rgba(0, 0, 0, 0.7)',
+    mutedText: '#CCCCCC',
+    panelText: '#DDDDDD',
+    heart: '#E53935',
+    heartStroke: '#7F0000',
+    emptyHeart: 'rgba(0, 0, 0, 0.35)',
+    emptyHeartStroke: 'rgba(255, 255, 255, 0.5)',
+    success: '#00FF00',
+    warning: '#FFFF00',
+    danger: '#FF0000',
+    lifeFlash: '#FF69B4',
+    gameOver: '#E74C3C',
+    win: '#FFD700'
+};
+
 export const TILE_MAP = {
     ' ': 0, '#': 1, 'S': 2, 'G': 3, '^': 4,
     'E': 9, 'P': 8, '-': 10,

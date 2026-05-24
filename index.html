@@ -9,10 +9,16 @@
 
 <body>
     <div id="gameContainer">
-        <canvas id="gameCanvas" width="800" height="600"></canvas>
-        <div id="uiOverlay" class="overlay">
-            <div>SCORE: <span id="scoreVal">0</span></div>
-            <div>TIME: <span id="timeVal">0.00</span></div>
+        <div id="canvasWrap">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            <div id="uiOverlay" class="overlay">
+                <div>SCORE: <span id="scoreVal">0</span></div>
+                <div>TIME: <span id="timeVal">0.00</span></div>
+            </div>
+            <div id="nameField">
+                <label for="playerName">Player</label>
+                <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Enter your name">
+            </div>
         </div>
     </div>
     <script type="module" src="/src/main.js"></script>

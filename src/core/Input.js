@@ -4,6 +4,7 @@ export class Input {
         this.jumpPress = false; this.pausePress = false; this.firePress = false; this.menuPress = false;
 
         window.addEventListener('keydown', e => {
+            if (this.isEditableTarget(e.target)) return;
             if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.keys.left = true;
             if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.keys.right = true;
             if ((e.key === ' ' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') && !this.keys.jumpHeld) {
@@ -41,5 +42,11 @@ export class Input {
         this.firePress = false;
         this.pausePress = false;
         this.menuPress = false;
+    }
+
+    isEditableTarget(target) {
+        if (!target) return false;
+        const tag = target.tagName;
+        return target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     }
 }

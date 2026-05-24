@@ -1,4 +1,4 @@
-import { TILE_SIZE, TILE_MAP, COLORS } from '../utils/constants.js';
+import { TILE_SIZE, TILE_MAP, COLORS, VISUAL_THEMES } from '../utils/constants.js';
 import { Enemy } from '../entities/Enemy.js';
 import { FlyingEnemy } from '../entities/FlyingEnemy.js';
 import { ShootingEnemy } from '../entities/ShootingEnemy.js';
@@ -10,6 +10,8 @@ export class Level {
     constructor(levelConfig) {
         this.name = levelConfig.name;
         this.bossType = levelConfig.bossType || 'crusher';
+        this.themeKey = this.themeKeyForBoss(this.bossType);
+        this.theme = VISUAL_THEMES[this.themeKey];
 
         // Normalize grid width
         const rowsRaw = levelConfig.data;
@@ -75,6 +77,12 @@ export class Level {
             this.goalY = TILE_SIZE;
         }
     }
+    themeKeyForBoss(bossType) {
+        if (bossType === 'mecha') return 'speed';
+        if (bossType === 'gravity') return 'kaizo';
+        if (bossType === 'skyline') return 'neon';
+        return 'hill';
+    }
     parseEntities() {
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
@@ -122,6 +130,7 @@ export class Level {
     }
 
     draw(ctx, camera) {
+        const theme = this.theme;
         const startCol = Math.floor(camera.x / TILE_SIZE);
         const endCol = startCol + Math.ceil(camera.width / TILE_SIZE) + 1;
         const startRow = Math.floor(camera.y / TILE_SIZE);
@@ -134,34 +143,43 @@ export class Level {
                 const x = c * TILE_SIZE - camera.x; const y = r * TILE_SIZE - camera.y;
 
                 if (type === 1) { // Ground with style
-                    ctx.fillStyle = COLORS.groundDark;
+                    ctx.fillStyle = theme.tileBody;
                     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    ctx.fillStyle = theme.tileBodyDark;
+                    ctx.fillRect(x, y + TILE_SIZE - 8, TILE_SIZE, 8);
+                    ctx.globalAlpha = 0.22;
+                    ctx.fillStyle = theme.tileTopDark;
+                    ctx.fillRect(x + 4, y + 18, TILE_SIZE - 8, 4);
+                    ctx.globalAlpha = 1;
                     // Draw Grass Top if block above is empty
                     if (r > 0 && this.grid[r - 1][c] !== 1) {
-                        ctx.fillStyle = COLORS.groundLight;
+                        ctx.fillStyle = theme.tileTop;
                         ctx.fillRect(x, y, TILE_SIZE, 8);
-                        ctx.fillStyle = '#558B2F'; // Shadow
+                        ctx.fillStyle = theme.tileTopDark;
                         ctx.fillRect(x, y + 8, TILE_SIZE, 2);
+                        if (this.themeKey === 'speed' || this.themeKey === 'neon') {
+                            ctx.fillStyle = theme.accent;
+                            ctx.fillRect(x + 8, y + 2, 24, 2);
+                        }
                     }
                 } else if (type === 4) { // Hazard
-                    ctx.fillStyle = COLORS.danger;
-                    ctx.beginPath(); ctx.moveTo(x, y + TILE_SIZE); ctx.lineTo(x + TILE_SIZE / 2, y + 5); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE); ctx.fill();
+                    this.drawHazard(ctx, x, y, theme);
                 } else if (type === 13) { // Spring
-                    ctx.fillStyle = '#888'; ctx.fillRect(x + 5, y + 25, 30, 15); // Base
-                    ctx.fillStyle = COLORS.spring; ctx.fillRect(x + 5, y + 10, 30, 15); // Top
+                    ctx.fillStyle = theme.tileBodyDark; ctx.fillRect(x + 5, y + 27, 30, 11);
+                    ctx.fillStyle = COLORS.spring; ctx.fillRect(x + 7, y + 12, 26, 11);
+                    ctx.strokeStyle = theme.accent; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(x + 12, y + 27); ctx.lineTo(x + 18, y + 22); ctx.lineTo(x + 24, y + 27); ctx.lineTo(x + 30, y + 22); ctx.stroke();
                 } else if (type === 14) { // Boost Right
-                    ctx.fillStyle = '#333'; ctx.fillRect(x, y + 30, TILE_SIZE, 10);
-                    ctx.fillStyle = COLORS.boost;
-                    ctx.beginPath(); ctx.moveTo(x + 10, y + 25); ctx.lineTo(x + 30, y + 35); ctx.lineTo(x + 10, y + 45); ctx.fill();
+                    this.drawBoost(ctx, x, y, theme, 1);
                 } else if (type === 15) { // Boost Left
-                    ctx.fillStyle = '#333'; ctx.fillRect(x, y + 30, TILE_SIZE, 10);
-                    ctx.fillStyle = COLORS.boost;
-                    ctx.beginPath(); ctx.moveTo(x + 30, y + 25); ctx.lineTo(x + 10, y + 35); ctx.lineTo(x + 30, y + 45); ctx.fill();
+                    this.drawBoost(ctx, x, y, theme, -1);
                 } else if (type === 10) { // Platform (Semisolid)
-                    ctx.fillStyle = '#8D6E63'; // Wood color
+                    ctx.fillStyle = theme.platform;
                     ctx.fillRect(x, y, TILE_SIZE, 12);
-                    ctx.fillStyle = '#6D4C41'; // Darker bottom
+                    ctx.fillStyle = theme.platformDark;
                     ctx.fillRect(x, y + 12, TILE_SIZE, 4);
+                    ctx.fillStyle = theme.accent;
+                    ctx.fillRect(x + 3, y + 2, TILE_SIZE - 6, 2);
                 }
             }
         }
@@ -184,11 +202,47 @@ export class Level {
             ctx.fill();
         }
 
-        this.enemies.forEach(e => e.draw(ctx, camera));
-        this.flyingEnemies.forEach(e => e.draw(ctx, camera));
-        this.shootingEnemies.forEach(e => e.draw(ctx, camera));
+        this.enemies.forEach(e => e.draw(ctx, camera, this.theme));
+        this.flyingEnemies.forEach(e => e.draw(ctx, camera, this.theme));
+        this.shootingEnemies.forEach(e => e.draw(ctx, camera, this.theme));
         this.collectibles.forEach(c => c.draw(ctx, camera));
-        this.checkpoints.forEach(c => c.draw(ctx, camera));
+        this.checkpoints.forEach(c => c.draw(ctx, camera, this.theme));
         if (this.boss) this.boss.draw(ctx, camera);
+    }
+
+    drawHazard(ctx, x, y, theme) {
+        ctx.fillStyle = theme.hazardDark;
+        ctx.fillRect(x + 3, y + TILE_SIZE - 7, TILE_SIZE - 6, 5);
+        ctx.fillStyle = theme.hazard;
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + TILE_SIZE - 5);
+        ctx.lineTo(x + TILE_SIZE / 2, y + 4);
+        ctx.lineTo(x + TILE_SIZE - 4, y + TILE_SIZE - 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.moveTo(x + TILE_SIZE / 2, y + 12);
+        ctx.lineTo(x + TILE_SIZE / 2 + 5, y + TILE_SIZE - 9);
+        ctx.lineTo(x + TILE_SIZE / 2 - 3, y + TILE_SIZE - 9);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    drawBoost(ctx, x, y, theme, direction) {
+        ctx.fillStyle = theme.tileBodyDark;
+        ctx.fillRect(x, y + 30, TILE_SIZE, 10);
+        ctx.fillStyle = theme.accent;
+        const left = direction > 0 ? x + 9 : x + 31;
+        const point = direction > 0 ? x + 31 : x + 9;
+        ctx.beginPath();
+        ctx.moveTo(left, y + 23);
+        ctx.lineTo(point, y + 35);
+        ctx.lineTo(left, y + 47);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.fillRect(x + 4, y + 33, TILE_SIZE - 8, 3);
+        ctx.globalAlpha = 1;
     }
 }

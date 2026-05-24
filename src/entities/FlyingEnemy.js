@@ -1,4 +1,5 @@
-import { TILE_SIZE, COLORS } from '../utils/constants.js';
+import { TILE_SIZE } from '../utils/constants.js';
+import { drawSprite } from '../utils/spriteAssets.js';
 
 export class FlyingEnemy {
     constructor(x, y) {
@@ -35,11 +36,12 @@ export class FlyingEnemy {
         }
     }
 
-    draw(ctx, camera) {
+    draw(ctx, camera, theme = null) {
         if (this.isDead && this.squishTimer > 0.5) return;
 
         const sx = this.x - camera.x;
         const sy = this.y - camera.y;
+        if (drawSprite(ctx, 'enemyFlying', sx - 8, sy - 12, this.width + 16, this.height + 24, { flipX: this.vx < 0 })) return;
 
         ctx.save();
         ctx.translate(sx + this.width / 2, sy + this.height / 2);
@@ -47,15 +49,15 @@ export class FlyingEnemy {
         // Flip based on direction
         if (this.vx < 0) ctx.scale(-1, 1);
 
-        // Bat body (purple)
-        ctx.fillStyle = '#8B4789';
+        // Bat/drone body
+        ctx.fillStyle = theme ? theme.accent : '#8B4789';
         ctx.beginPath();
         ctx.ellipse(0, 0, 12, 8, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Wings (animated flapping)
         const wingFlap = Math.sin(this.time * 10) * 0.3 + 0.7;
-        ctx.fillStyle = '#6B3668';
+        ctx.fillStyle = theme ? theme.tileBodyDark : '#6B3668';
 
         // Left wing
         ctx.beginPath();
@@ -74,7 +76,7 @@ export class FlyingEnemy {
         ctx.fill();
 
         // Eyes
-        ctx.fillStyle = 'red';
+        ctx.fillStyle = theme ? theme.hazard : 'red';
         ctx.beginPath();
         ctx.arc(-4, -2, 2, 0, Math.PI * 2);
         ctx.arc(4, -2, 2, 0, Math.PI * 2);

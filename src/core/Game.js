@@ -6,7 +6,7 @@ import { Level } from '../levels/Level.js';
 import { LEVELS } from '../levels/levelData.js';
 import { Player, MAX_LIVES } from '../entities/Player.js';
 import { ParticleSystem } from '../entities/Particle.js';
-import { SKINS } from '../utils/constants.js';
+import { SKINS, UI_COLORS } from '../utils/constants.js';
 import { StorageManager } from './StorageManager.js';
 import { Boss } from '../entities/Boss.js';
 import { audio } from './Audio.js';
@@ -25,6 +25,17 @@ export class Game {
 
         this.state = 'MENU'; // MENU, PLAY
         this.menu = new Menu(this.width, this.height, (skin) => this.startGame(skin), this.storage);
+
+        this.nameField = document.getElementById('nameField');
+        this.nameInput = document.getElementById('playerName');
+        if (this.nameInput) {
+            this.nameInput.value = this.storage.getPlayerName() || '';
+            const persist = () => this.storage.setPlayerName(this.nameInput.value);
+            this.nameInput.addEventListener('input', persist);
+            this.nameInput.addEventListener('change', persist);
+            this.nameInput.addEventListener('blur', persist);
+        }
+        this.setNameFieldVisible(true);
 
         this.idx = 0;
         this.time = 0;
@@ -55,8 +66,9 @@ export class Game {
         });
         // Also unlock audio on any keydown
         window.addEventListener('keydown', () => audio.resume(), { once: true });
-        // Toggle music/sfx with N
+        // Toggle music/sfx with N (ignored when typing in the name input)
         window.addEventListener('keydown', (e) => {
+            if (document.activeElement === this.nameInput) return;
             if (e.key === 'n' || e.key === 'N') {
                 const isOn = audio.toggle();
                 if (isOn && this.state === 'PLAY') audio.playMusic(this.musicThemeForLevel(this.idx));
@@ -75,6 +87,7 @@ export class Game {
         const prevLives = this.player ? this.player.lives : MAX_LIVES;
         const prevScore = this.player ? this.player.score : 0;
         this.level = new Level(LEVELS[index]);
+        this.background.setTheme(this.themeForLevel(index));
         // Find Start Pos
         this.player = new Player(this.level.startX, this.level.startY, this.particles);
         this.player.lives = prevLives;  // Lives carry over between levels
@@ -91,10 +104,19 @@ export class Game {
     musicThemeForLevel(idx) {
         if (idx === 1) return 'speed';
         if (idx === 2) return 'kaizo';
+        if (idx === 3) return 'neon';
+        return 'hill';
+    }
+
+    themeForLevel(idx) {
+        if (idx === 1) return 'speed';
+        if (idx === 2) return 'kaizo';
+        if (idx === 3) return 'neon';
         return 'hill';
     }
 
     startGame(skin) {
+        if (this.nameInput) this.nameInput.blur();
         this.selectedSkin = skin;
         this.idx = 0;
         this.state = 'PLAY';
@@ -109,6 +131,7 @@ export class Game {
         audio.playMusic(this.musicThemeForLevel(this.idx));
         const overlay = document.getElementById('uiOverlay');
         if (overlay) overlay.style.display = 'block';
+        this.setNameFieldVisible(false);
     }
 
     returnToMenu() {
@@ -119,6 +142,21 @@ export class Game {
         audio.stopMusic();
         const overlay = document.getElementById('uiOverlay');
         if (overlay) overlay.style.display = 'none';
+        this.setNameFieldVisible(true);
+    }
+
+    setNameFieldVisible(visible) {
+        if (!this.nameField) return;
+        this.nameField.classList.toggle('visible', !!visible);
+    }
+
+    currentPlayerName() {
+        const fromDom = this.nameInput ? this.nameInput.value.trim() : '';
+        if (fromDom) {
+            if (this.storage) this.storage.setPlayerName(fromDom);
+            return fromDom;
+        }
+        return this.storage ? this.storage.getPlayerName() : '';
     }
 
     drawLives(ctx, x, y) {
@@ -136,8 +174,8 @@ export class Game {
     drawHeart(ctx, x, y, size, filled) {
         // Draw a pixel-style heart in a size x size box, top-left at (x, y)
         ctx.save();
-        const fill = filled ? '#E53935' : 'rgba(0, 0, 0, 0.35)';
-        const stroke = filled ? '#7F0000' : 'rgba(255, 255, 255, 0.5)';
+        const fill = filled ? UI_COLORS.heart : UI_COLORS.emptyHeart;
+        const stroke = filled ? UI_COLORS.heartStroke : UI_COLORS.emptyHeartStroke;
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
         ctx.lineWidth = 2;
@@ -193,8 +231,8 @@ export class Game {
                 this.ctx.restore();
 
                 // HUD Text
-                this.ctx.fillStyle = 'white'; this.ctx.font = 'bold 18px Segoe UI';
-                this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 3;
+                this.ctx.fillStyle = UI_COLORS.white; this.ctx.font = 'bold 18px Segoe UI';
+                this.ctx.strokeStyle = UI_COLORS.black; this.ctx.lineWidth = 3;
                 this.ctx.strokeText(this.level.name, 20, 30);
                 this.ctx.fillText(this.level.name, 20, 30);
                 this.drawLives(this.ctx, 20, 45);
@@ -202,10 +240,10 @@ export class Game {
                 // Pause Overlay
                 this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
                 this.ctx.fillRect(0, 0, this.width, this.height);
-                this.ctx.fillStyle = 'white';
+                this.ctx.fillStyle = UI_COLORS.white;
                 this.ctx.font = 'bold 48px Segoe UI';
                 this.ctx.textAlign = 'center';
-                this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 4;
+                this.ctx.strokeStyle = UI_COLORS.black; this.ctx.lineWidth = 4;
                 this.ctx.strokeText('PAUSED', this.width / 2, this.height / 2);
                 this.ctx.fillText('PAUSED', this.width / 2, this.height / 2);
                 this.ctx.font = '18px Segoe UI';
@@ -244,7 +282,7 @@ export class Game {
 
                     if (this.player.lives <= 0) {
                         // Game over
-                        if (this.storage) this.storage.saveScore(this.level.name, this.player.score);
+                        if (this.storage) this.storage.saveScore(this.level.name, this.player.score, this.currentPlayerName());
                         this.state = 'GAME_OVER';
                         this.gameOverAt = performance.now();
                         audio.stopMusic();
@@ -266,7 +304,7 @@ export class Game {
                 }
                 else if (res === 'WIN' && !this.transitioning) {
                     this.transitioning = true;
-                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score);
+                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score, this.currentPlayerName());
                     this.particles.emit(this.player.x, this.player.y, 'confetti', 50);
                     audio.play('goal');
                     if (this.idx + 1 >= LEVELS.length) {
@@ -287,7 +325,7 @@ export class Game {
                     if (gainedLife) this.player.lives = Math.min(MAX_LIVES, this.player.lives + 1);
                     this.lifeGainedFlash = gainedLife ? performance.now() : 0;
                     this.player.score += 1000; // Boss clears should count toward the run, not only persisted highscores
-                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score);
+                    if (this.storage) this.storage.saveScore(this.level.name, this.player.score, this.currentPlayerName());
                     if (this.level.boss) {
                         this.particles.emit(this.level.boss.x + this.level.boss.width / 2, this.level.boss.y + this.level.boss.height / 2, 'confetti', 100);
                     }
@@ -317,8 +355,8 @@ export class Game {
                 this.ctx.restore();
 
                 // HUD Text
-                this.ctx.fillStyle = 'white'; this.ctx.font = 'bold 18px Segoe UI';
-                this.ctx.strokeStyle = 'black'; this.ctx.lineWidth = 3;
+                this.ctx.fillStyle = UI_COLORS.white; this.ctx.font = 'bold 18px Segoe UI';
+                this.ctx.strokeStyle = UI_COLORS.black; this.ctx.lineWidth = 3;
                 this.ctx.strokeText(this.level.name, 20, 30);
                 this.ctx.fillText(this.level.name, 20, 30);
 
@@ -333,21 +371,21 @@ export class Game {
                     const barY = 20;
 
                     // Background
-                    this.ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    this.ctx.fillStyle = UI_COLORS.hudShadow;
                     this.ctx.fillRect(barX - 2, barY - 2, barWidth + 4, barHeight + 4);
 
                     // Health bar
                     const healthPercent = this.level.boss.health / this.level.boss.maxHealth;
-                    this.ctx.fillStyle = healthPercent > 0.5 ? '#00FF00' : healthPercent > 0.25 ? '#FFFF00' : '#FF0000';
+                    this.ctx.fillStyle = healthPercent > 0.5 ? UI_COLORS.success : healthPercent > 0.25 ? UI_COLORS.warning : UI_COLORS.danger;
                     this.ctx.fillRect(barX, barY, barWidth * healthPercent, barHeight);
 
                     // Border
-                    this.ctx.strokeStyle = 'white';
+                    this.ctx.strokeStyle = UI_COLORS.white;
                     this.ctx.lineWidth = 2;
                     this.ctx.strokeRect(barX, barY, barWidth, barHeight);
 
                     // Text
-                    this.ctx.fillStyle = 'white';
+                    this.ctx.fillStyle = UI_COLORS.white;
                     this.ctx.font = 'bold 14px Segoe UI';
                     this.ctx.textAlign = 'center';
                     this.ctx.fillText(this.level.boss.name || 'BOSS', barX + barWidth / 2, barY - 5);
@@ -360,8 +398,8 @@ export class Game {
                     const alpha = 1 - (performance.now() - this.lifeGainedFlash) / 2000;
                     this.ctx.save();
                     this.ctx.globalAlpha = alpha;
-                    this.ctx.fillStyle = '#FF69B4';
-                    this.ctx.strokeStyle = 'black';
+                    this.ctx.fillStyle = UI_COLORS.lifeFlash;
+                    this.ctx.strokeStyle = UI_COLORS.black;
                     this.ctx.lineWidth = 3;
                     this.ctx.font = 'bold 28px Segoe UI';
                     this.ctx.textAlign = 'center';
@@ -383,14 +421,14 @@ export class Game {
             this.ctx.fillRect(0, 0, this.width, this.height);
 
             this.ctx.textAlign = 'center';
-            this.ctx.fillStyle = '#E74C3C';
-            this.ctx.strokeStyle = 'black';
+            this.ctx.fillStyle = UI_COLORS.gameOver;
+            this.ctx.strokeStyle = UI_COLORS.black;
             this.ctx.lineWidth = 5;
             this.ctx.font = 'bold 64px Segoe UI';
             this.ctx.strokeText('GAME OVER', this.width / 2, this.height / 2 - 30);
             this.ctx.fillText('GAME OVER', this.width / 2, this.height / 2 - 30);
 
-            this.ctx.fillStyle = 'white';
+            this.ctx.fillStyle = UI_COLORS.white;
             this.ctx.font = 'bold 22px Segoe UI';
             this.ctx.fillText(`Score: ${this.player.score}`, this.width / 2, this.height / 2 + 20);
             this.ctx.font = '18px Segoe UI';
@@ -416,14 +454,14 @@ export class Game {
             this.ctx.fillRect(0, 0, this.width, this.height);
 
             this.ctx.textAlign = 'center';
-            this.ctx.fillStyle = '#FFD700';
-            this.ctx.strokeStyle = 'black';
+            this.ctx.fillStyle = UI_COLORS.win;
+            this.ctx.strokeStyle = UI_COLORS.black;
             this.ctx.lineWidth = 5;
             this.ctx.font = 'bold 56px Segoe UI';
             this.ctx.strokeText('YOU WIN!', this.width / 2, this.height / 2 - 40);
             this.ctx.fillText('YOU WIN!', this.width / 2, this.height / 2 - 40);
 
-            this.ctx.fillStyle = 'white';
+            this.ctx.fillStyle = UI_COLORS.white;
             this.ctx.font = 'bold 22px Segoe UI';
             this.ctx.fillText(`Final score: ${this.player.score}`, this.width / 2, this.height / 2 + 10);
             this.ctx.font = '18px Segoe UI';

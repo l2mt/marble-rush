@@ -1,4 +1,4 @@
-import { TILE_SIZE, COLORS } from '../utils/constants.js';
+import { TILE_SIZE } from '../utils/constants.js';
 import { audio } from '../core/Audio.js';
 
 export class Checkpoint {
@@ -38,17 +38,20 @@ export class Checkpoint {
         return false;
     }
 
-    draw(ctx, camera) {
+    draw(ctx, camera, theme = null) {
         const sx = this.x - camera.x;
         const sy = this.y - camera.y;
+        const activeColor = theme ? theme.checkpoint : '#FFD700';
+        const idleColor = theme ? theme.checkpointIdle : '#4169E1';
+        const poleColor = theme ? theme.platformDark : '#8B4513';
 
         if (this.activated) {
             // Activated checkpoint - golden flag
-            ctx.fillStyle = '#FFD700'; // Gold
+            ctx.fillStyle = activeColor;
             ctx.fillRect(sx + 10, sy, 20, 40);
 
             // Flag pole
-            ctx.fillStyle = '#8B4513'; // Brown
+            ctx.fillStyle = poleColor;
             ctx.fillRect(sx + 18, sy, 4, 40);
 
             // Check mark
@@ -70,11 +73,11 @@ export class Checkpoint {
             ctx.fill();
 
             // Flag
-            ctx.fillStyle = '#4169E1'; // Royal blue
+            ctx.fillStyle = idleColor;
             ctx.fillRect(sx + 10, sy, 20, 30);
 
             // Pole
-            ctx.fillStyle = '#8B4513'; // Brown
+            ctx.fillStyle = poleColor;
             ctx.fillRect(sx + 18, sy, 4, 40);
 
             // Pulsing indicator

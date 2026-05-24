@@ -23,3 +23,9 @@
     - [x] Make Canvas Responsive (Fit to Window) <!-- id: 51 -->
     - [x] Fix Collision Bugs (Corner sticking, Boss bounds) <!-- id: 52 -->
     - [x] Implement Advanced Enemies (Flying & Shooting) <!-- id: 53 -->
+
+- [x] **Phase 6: Visual Upgrade** <!-- id: 60 -->
+    - [x] Generate modern visual mockup with imagegen <!-- id: 61 -->
+    - [x] Add generated raster background art and parallax theme for each level <!-- id: 62 -->
+    - [x] Theme villains, obstacles, checkpoints, and level tiles <!-- id: 63 -->
+    - [x] Generate and integrate raster sprites for enemies and bosses <!-- id: 64 -->

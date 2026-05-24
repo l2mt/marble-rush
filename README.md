@@ -5,12 +5,14 @@ You control a marble through handcrafted levels filled with enemies, coins, spri
 
 ## Features
 
-- 3 playable levels: `Green Hill Zone`, `Speed Highway`, and `Kaizo Jump`
+- 4 playable levels: `Green Hill Zone`, `Speed Highway`, `Kaizo Jump`, and `Neon Skyline`
+- Unique generated raster background and visual theme per level
+- Generated raster sprites for enemies and bosses
 - Multiple enemy types, including flying and shooting enemies
 - Power-ups with projectile combat (fire and ice shots)
 - Checkpoint respawn system
 - Local high-score persistence using `localStorage`
-- Playable boss encounter: `The Crusher`
+- Playable boss encounters: `The Crusher`, `Mecha-Marble`, `Gravity Lord`, and `Skyline Tyrant`
 
 ## Requirements
 
