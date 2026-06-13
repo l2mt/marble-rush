@@ -3,7 +3,7 @@ export class Input {
         this.keys = { left: false, right: false, pauseHeld: false, fireHeld: false, jumpHeld: false, menuHeld: false };
         this.jumpPress = false; this.pausePress = false; this.firePress = false; this.menuPress = false;
 
-        window.addEventListener('keydown', e => {
+        this._onKeyDown = (e) => {
             if (this.isEditableTarget(e.target)) return;
             if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.keys.left = true;
             if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.keys.right = true;
@@ -23,15 +23,24 @@ export class Input {
                 this.menuPress = true;
                 this.keys.menuHeld = true;
             }
-        });
-        window.addEventListener('keyup', e => {
+        };
+
+        this._onKeyUp = (e) => {
             if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.keys.left = false;
             if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.keys.right = false;
             if (e.key === ' ' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') this.keys.jumpHeld = false;
             if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') this.keys.pauseHeld = false;
             if (e.key === 'f' || e.key === 'F') this.keys.fireHeld = false;
             if (e.key === 'm' || e.key === 'M') this.keys.menuHeld = false;
-        });
+        };
+
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+    destroy() {
+        window.removeEventListener('keydown', this._onKeyDown);
+        window.removeEventListener('keyup', this._onKeyUp);
     }
     consumeJumpPress() { if (this.jumpPress) { this.jumpPress = false; return true; } return false; }
     consumePausePress() { if (this.pausePress) { this.pausePress = false; return true; } return false; }

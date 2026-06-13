@@ -36,11 +36,11 @@
         - [x] Entity base class + unified update(dt, ctx) (T1.6-T1.14) <!-- id: 712 -->
         - [x] EntityRegistry data-driven (T1.15) <!-- id: 713 -->
         - [x] Player decomposition: _applyInput, _integrateMotion, _handleJump, _resolveTileCollisions, _resolveEntityInteractions, _updateAndScoreProjectiles (T1.16-T1.20) <!-- id: 714 -->
-    - [ ] **Sub-phase 7.2: Robustez y Ciclo de Vida** (P1, ~5-7h) <!-- id: 72 -->
-        - [ ] Teardown: Input.destroy(), Game.destroy(), window.onload → addEventListener (T2.1-T2.3) <!-- id: 721 -->
-        - [ ] Extract GameState + TransitionManager from Game.js (T2.4-T2.5) <!-- id: 722 -->
-        - [ ] Error boundary: try/catch in game loop (T2.6) <!-- id: 723 -->
-        - [ ] Lifecycle integration tests (T2.7) <!-- id: 724 -->
+    - [x] **Sub-phase 7.2: Robustez y Ciclo de Vida** (P1, ~5-7h) <!-- id: 72 -->
+        - [x] Teardown: Input.destroy(), Game.destroy(), window.onload → addEventListener (T2.1-T2.3) <!-- id: 721 -->
+        - [x] Extract GameState + TransitionManager from Game.js (T2.4-T2.5) <!-- id: 722 -->
+        - [x] Error boundary: try/catch in game loop (T2.6) <!-- id: 723 -->
+        - [x] Lifecycle integration tests updated (T2.7) <!-- id: 724 -->
     - [ ] **Sub-phase 7.3: Extensibilidad y Pulido** (P2-P3, ~10-14h) <!-- id: 73 -->
         - [ ] Boss behaviors as polymorphic classes (T3.1-T3.6) <!-- id: 731 -->
         - [ ] Particle pool priority-based eviction (T3.7) <!-- id: 732 -->

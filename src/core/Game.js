@@ -12,6 +12,7 @@ import { GameView } from './GameView.js';
 import { Hud } from './Hud.js';
 import { Overlays } from './Overlays.js';
 import { musicThemeForLevel, themeForLevel } from './LevelThemes.js';
+import { GameState } from './GameState.js';
 
 export class Game {
     constructor(canvas) {
@@ -28,17 +29,15 @@ export class Game {
         this.view = new GameView(this.storage);
         this.hud = new Hud(this.width, this.height);
         this.overlays = new Overlays(this.width, this.height);
+        this.audio = audio;
 
-        this.state = 'MENU'; // MENU, PLAY, GAME_OVER, GAME_WON
+        this.gameState = new GameState(this);
         this.menu = new Menu(this.width, this.height, (skin) => this.startGame(skin), this.storage);
         this.view.setNameFieldVisible(true);
 
         this.idx = 0;
         this.time = 0;
         this.paused = false;
-        this.transitioning = false;
-        this.transitionTimer = 0;
-        this.transitionType = null;
         this.lastCheckpoint = null;
         this.lifeGainedFlash = 0;
 
@@ -46,45 +45,58 @@ export class Game {
         this.loadLevel(0);
         this.loop = this.loop.bind(this);
         this.lastTime = 0;
-        requestAnimationFrame(this.loop);
+        this.rafId = requestAnimationFrame(this.loop);
     }
 
     setupEventListeners() {
-        window.addEventListener('mousedown', (e) => {
-            audio.resume();
-            if (this.state === 'GAME_WON') {
+        this._mouseDownHandler = (e) => {
+            this.audio.resume();
+            if (this.gameState.state === 'GAME_WON') {
                 const canAdvance = this.gameWonAt && (performance.now() - this.gameWonAt) > 1500;
-                if (canAdvance) this.returnToMenu();
+                if (canAdvance) this.gameState.returnToMenu();
                 return;
             }
-            if (this.state === 'GAME_OVER') {
+            if (this.gameState.state === 'GAME_OVER') {
                 const canAdvance = this.gameOverAt && (performance.now() - this.gameOverAt) > 1500;
-                if (canAdvance) this.returnToMenu();
+                if (canAdvance) this.gameState.returnToMenu();
                 return;
             }
-            if (this.state !== 'MENU') return;
+            if (this.gameState.state !== 'MENU') return;
             const rect = this.canvas.getBoundingClientRect();
             const scaleX = this.canvas.width / rect.width;
             const scaleY = this.canvas.height / rect.height;
             const mx = (e.clientX - rect.left) * scaleX;
             const my = (e.clientY - rect.top) * scaleY;
             this.menu.checkClick(mx, my);
-        });
+        };
+        window.addEventListener('mousedown', this._mouseDownHandler);
 
-        window.addEventListener('keydown', () => audio.resume(), { once: true });
-        window.addEventListener('keydown', (e) => {
+        this._resumeHandler = () => this.audio.resume();
+        window.addEventListener('keydown', this._resumeHandler, { once: true });
+
+        this._muteHandler = (e) => {
             if (this.view.isTypingName()) return;
             if (e.key === 'n' || e.key === 'N') {
-                const isOn = audio.toggle();
-                if (isOn && this.state === 'PLAY') audio.playMusic(musicThemeForLevel(this.idx));
+                const isOn = this.audio.toggle();
+                if (isOn && this.gameState.state === 'PLAY') this.audio.playMusic(musicThemeForLevel(this.idx));
             }
-        });
+        };
+        window.addEventListener('keydown', this._muteHandler);
+    }
+
+    destroy() {
+        if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
+        window.removeEventListener('mousedown', this._mouseDownHandler);
+        window.removeEventListener('keydown', this._resumeHandler);
+        window.removeEventListener('keydown', this._muteHandler);
+        this.input.destroy();
     }
 
     loadLevel(index) {
-        this.transitioning = false;
-        this.transitionTimer = 0;
-        this.transitionType = null;
+        this.gameState.transitions.cancel();
         this.time = 0;
         const prevLives = this.player ? this.player.lives : MAX_LIVES;
         const prevScore = this.player ? this.player.score : 0;
@@ -100,49 +112,51 @@ export class Game {
         this.camera.y = 0;
         this.lastCheckpoint = { x: this.level.startX, y: this.level.startY };
 
-        if (this.state === 'PLAY') audio.playMusic(musicThemeForLevel(index));
+        if (this.gameState.state === 'PLAY') this.audio.playMusic(musicThemeForLevel(index));
     }
 
     startGame(skin) {
         this.view.blurNameInput();
         this.selectedSkin = skin;
         this.idx = 0;
-        this.state = 'PLAY';
+        this.gameState.state = 'PLAY';
         this.player = null;
         this.loadLevel(this.idx);
         this.player.lives = MAX_LIVES;
         this.player.score = 0;
         this.player.setSkin(skin);
         this.input.clearBuffers();
-        audio.resume();
-        audio.playMusic(musicThemeForLevel(this.idx));
+        this.audio.resume();
+        this.audio.playMusic(musicThemeForLevel(this.idx));
         this.view.setOverlayVisible(true);
         this.view.setNameFieldVisible(false);
     }
 
-    returnToMenu() {
-        this.state = 'MENU';
-        this.paused = false;
-        this.transitioning = false;
-        this.transitionTimer = 0;
-        this.transitionType = null;
-        this.input.clearBuffers();
-        audio.stopMusic();
-        this.view.setOverlayVisible(false);
-        this.view.setNameFieldVisible(true);
-    }
-
     loop(t) {
-        const dt = Math.min((t - this.lastTime) / 1000, 0.05);
-        this.lastTime = t;
-        this.ctx.clearRect(0, 0, this.width, this.height);
+        try {
+            const dt = Math.min((t - this.lastTime) / 1000, 0.05);
+            this.lastTime = t;
+            this.ctx.clearRect(0, 0, this.width, this.height);
 
-        if (this.state === 'MENU') this.runMenuFrame();
-        else if (this.state === 'PLAY') this.runPlayFrame(dt);
-        else if (this.state === 'GAME_OVER') this.runGameOverFrame(dt);
-        else if (this.state === 'GAME_WON') this.runGameWonFrame(dt);
-
-        requestAnimationFrame(this.loop);
+            if (this.gameState.state === 'MENU') this.runMenuFrame();
+            else if (this.gameState.state === 'PLAY') this.runPlayFrame(dt);
+            else if (this.gameState.state === 'GAME_OVER') this.runGameOverFrame(dt);
+            else if (this.gameState.state === 'GAME_WON') this.runGameWonFrame(dt);
+        } catch (err) {
+            console.error('[Game] Fatal error:', err);
+            this.paused = true;
+            this.ctx.fillStyle = 'rgba(0,0,0,0.85)';
+            this.ctx.fillRect(0, 0, this.width, this.height);
+            this.ctx.fillStyle = '#ff4444';
+            this.ctx.font = '16px monospace';
+            this.ctx.textAlign = 'center';
+            this.ctx.fillText('ERROR: ' + err.message, this.width / 2, this.height / 2 - 10);
+            this.ctx.font = '12px monospace';
+            this.ctx.fillStyle = '#aaaaaa';
+            this.ctx.fillText('Check console for details', this.width / 2, this.height / 2 + 15);
+            return; // Stop the loop — game is frozen with error overlay
+        }
+        this.rafId = requestAnimationFrame(this.loop);
     }
 
     runMenuFrame() {
@@ -156,7 +170,7 @@ export class Game {
             this.input.clearBuffers();
         }
         if (this.input.consumeMenuPress()) {
-            this.returnToMenu();
+            this.gameState.returnToMenu();
             return;
         }
 
@@ -184,14 +198,16 @@ export class Game {
         this.camera.update(this.player, this.level.width, this.level.height);
         this.view.updateDomScoreboard(this.player.score, this.time);
 
-        if (this.transitioning) {
-            this.updateTransition(dt);
+        if (this.gameState.transitions.isActive()) {
+            if (this.gameState.transitions.update(dt)) {
+                this.gameState.handleTransitionComplete(dt);
+            }
         } else if (res === 'DEAD') {
-            this.handlePlayerDeath();
+            this.gameState.handlePlayerDeath();
         } else if (res === 'WIN') {
-            this.handleLevelWin();
+            this.gameState.handleLevelWin();
         } else if (res === 'BOSS_DEFEATED') {
-            this.handleBossDefeated();
+            this.gameState.handleBossDefeated();
         }
     }
 
@@ -199,38 +215,6 @@ export class Game {
         for (const checkpoint of this.level.checkpoints) {
             const activatedPos = checkpoint.checkActivation(this.player.x, this.player.y, this.particles);
             if (activatedPos) this.lastCheckpoint = activatedPos;
-        }
-    }
-
-    updateTransition(dt) {
-        this.transitionTimer -= dt;
-        if (this.transitionTimer > 0) return;
-
-        if (this.transitionType === 'BOSS_DEFEATED') this.advanceAfterBoss();
-    }
-
-    startTransition(type, seconds) {
-        this.transitioning = true;
-        this.transitionType = type;
-        this.transitionTimer = seconds;
-    }
-
-    handlePlayerDeath() {
-        this.particles.emit(this.player.x, this.player.y, 'explosion', 20);
-        audio.play('hurt');
-        this.player.lives = Math.max(0, this.player.lives - 1);
-
-        if (this.player.lives <= 0) {
-            this.saveScoreIfStorage();
-            this.state = 'GAME_OVER';
-            this.gameOverAt = performance.now();
-            audio.stopMusic();
-            audio.play('boss_defeated');
-            this.view.setOverlayVisible(false);
-        } else if (this.lastCheckpoint) {
-            this.respawnAtCheckpoint();
-        } else {
-            this.loadLevel(this.idx);
         }
     }
 
@@ -242,57 +226,6 @@ export class Game {
         this.player.isGrounded = false;
         this.camera.x = this.lastCheckpoint.x - this.width * 0.3;
         this.camera.y = this.lastCheckpoint.y - this.height * 0.6;
-    }
-
-    handleLevelWin() {
-        this.transitioning = true;
-        this.saveScoreIfStorage();
-        this.particles.emit(this.player.x, this.player.y, 'confetti', 50);
-        audio.play('goal');
-        if (this.idx + 1 >= LEVELS.length) {
-            this.state = 'GAME_WON';
-            this.gameWonAt = performance.now();
-            this.transitioning = false;
-            audio.stopMusic();
-            this.view.setOverlayVisible(false);
-        } else {
-            this.idx = this.idx + 1;
-            this.loadLevel(this.idx);
-        }
-    }
-
-    handleBossDefeated() {
-        const gainedLife = this.player.lives < MAX_LIVES;
-        if (gainedLife) this.player.lives = Math.min(MAX_LIVES, this.player.lives + 1);
-        this.lifeGainedFlash = gainedLife ? performance.now() : 0;
-        this.player.score += 1000;
-        this.saveScoreIfStorage();
-        if (this.level.boss) {
-            this.particles.emit(this.level.boss.x + this.level.boss.width / 2, this.level.boss.y + this.level.boss.height / 2, 'confetti', 100);
-        }
-        this.particles.emit(this.player.x, this.player.y, 'confetti', 50);
-        audio.play('boss_defeated');
-        if (gainedLife) audio.play('powerup');
-        this.startTransition('BOSS_DEFEATED', 2);
-    }
-
-    advanceAfterBoss() {
-        if (this.idx + 1 >= LEVELS.length) {
-            this.state = 'GAME_WON';
-            this.gameWonAt = performance.now();
-            this.transitioning = false;
-            this.transitionTimer = 0;
-            this.transitionType = null;
-            audio.stopMusic();
-            this.view.setOverlayVisible(false);
-        } else {
-            this.idx = this.idx + 1;
-            this.loadLevel(this.idx);
-        }
-    }
-
-    saveScoreIfStorage() {
-        if (this.storage) this.storage.saveScore(this.level.name, this.player.score, this.view.currentPlayerName());
     }
 
     drawWorld() {
@@ -315,7 +248,7 @@ export class Game {
 
         const canAdvance = this.gameOverAt && (performance.now() - this.gameOverAt) > 1500;
         if (canAdvance && (this.input.consumeMenuPress() || this.input.consumeJumpPress() || this.input.consumeFirePress())) {
-            this.returnToMenu();
+            this.gameState.returnToMenu();
         }
     }
 
@@ -332,7 +265,7 @@ export class Game {
 
         const canAdvance = this.gameWonAt && (performance.now() - this.gameWonAt) > 1500;
         if (canAdvance && (this.input.consumeMenuPress() || this.input.consumeJumpPress() || this.input.consumeFirePress())) {
-            this.returnToMenu();
+            this.gameState.returnToMenu();
         }
     }
 }
