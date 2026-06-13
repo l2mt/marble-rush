@@ -1,13 +1,14 @@
 import { PROJECTILE, COLORS } from '../utils/constants.js';
-import { audio } from '../core/Audio.js';
+import { audio as defaultAudio } from '../core/Audio.js';
+import { Entity } from './Entity.js';
 
-export class Projectile {
-    constructor(x, y, direction, type) {
-        this.x = x; this.y = y;
+export class Projectile extends Entity {
+    constructor(x, y, direction, type, audioParam = null) {
+        super(x, y, PROJECTILE.radius * 2, PROJECTILE.radius * 2);
+        this.audio = audioParam || defaultAudio;
         this.direction = Math.sign(direction) || 1;
         this.type = type; // 'fire' | 'ice'
         this.radius = PROJECTILE.radius;
-        this.active = true;
         this.life = PROJECTILE.lifeTime;
 
         if (type === 'fire') {
@@ -23,7 +24,8 @@ export class Projectile {
         }
     }
 
-    update(dt, level, particles) {
+    update(dt, ctx) {
+        const { level, particles } = ctx;
         if (!this.active) return { hitEnemy: false, bossDefeated: false };
         this.life -= dt;
         if (this.life <= 0) { this.active = false; return { hitEnemy: false, bossDefeated: false }; }
@@ -58,7 +60,7 @@ export class Projectile {
                     enemy.isDead = true;
                     this.active = false;
                     if (particles) particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 6);
-                    audio.play('enemy_death');
+                    this.audio.play('enemy_death');
                     return { hitEnemy: true, bossDefeated: false };
                 }
             }
@@ -71,7 +73,7 @@ export class Projectile {
                 this.y + this.radius > boss.y && this.y - this.radius < boss.y + boss.height) {
                 const defeated = boss.takeDamage(1, particles);
                 this.active = false;
-                audio.play(defeated ? 'boss_defeated' : 'boss_hit');
+                this.audio.play(defeated ? 'boss_defeated' : 'boss_hit');
                 return { hitEnemy: true, bossDefeated: defeated };
             }
         }

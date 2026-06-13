@@ -1,0 +1,246 @@
+{
+  "agent": "ai-consultant-minimax-m3",
+  "analysis_id": "arch-review",
+  "task": "Analisis arquitectonico independiente de Marble Rush (2D Canvas platformer con Vite) basado en explore.json",
+  "summary": "Marble Rush exhibe una arquitectura modular solida para un juego pequeno: ES Modules estrictos, sin dependencias circulares, constantes centralizadas, uso disciplinado de patrones (Facade, Singleton, State Machine, Strategy, Object Pool, DI en StorageManager) y un grafo de dependencias DAG con acoplamiento bajo-a-moderado. Sin embargo, presenta 3 problemas estructurales de prioridad alta (acoplamiento oculto via singleton de Audio, ausencia de contrato/interface para entidades, y Game.js cerca de convertirse en God Class) que ya estan erosionando extensibilidad y testabilidad, y 2 problemas de prioridad media (Player.update como metodo monolitico, y falta de ciclo de vida teardown para listeners globales) que bloquearan escalado futuro. Las recomendaciones se organizan en 4 prioridades (P0-P3) con un roadmap de 10 pasos que arranca por desacoplar Audio (P0) e introducir una Entity interface (P0), antes de descomponer Game.js (P1) y aislar handleCollisions del Player (P1).",
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "high",
+      "claim": "El singleton `audio` de Audio.js crea acoplamiento oculto y rompe el patron DI que el resto del codigo si sigue",
+      "evidence": [
+        "src/core/Audio.js:137 exporta `const audio = new AudioManager()` como instancia singleton a nivel de modulo",
+        "Auditoria grep confirma 4 archivos importan `audio` directamente: src/core/Game.js:10, src/entities/Player.js:3, src/entities/Projectile.js:2, src/entities/Checkpoint.js:2",
+        "Explore.json seccion 'designPatterns' lista DI solo para StorageManager, no para Audio",
+        "src/entities/Player.js:31-89 llama `audio.play('jump'/'double_jump'/'shoot')` desde dentro de la logica de update del Player, sin posibilidad de mockear sin monkey-patching del modulo"
+      ],
+      "confidence": "high",
+      "impact": "Impide probar Player/Projectile/Checkpoint en aislamiento (test suite actual evita entidades segun explore.json: 'Test coverage limited to ... no tests for entity behaviors'); bloquea futuro cambio de backend de audio (Howler.js, mute por-tab, settings de volumen); genera dependencia implicita que Vite no puede tree-shake."
+    },
+    {
+      "id": "F-02",
+      "severity": "high",
+      "claim": "No existe contrato/interface base para entidades: cada clase define update()/draw() con firmas inconsistentes, y Level.js las referencia con cadenas if/else hardcodeadas",
+      "evidence": [
+        "Firmas de update() confirmadas por grep: Enemy.update(dt, level) en src/entities/Enemy.js:10, FlyingEnemy.update(dt, level) en FlyingEnemy.js:23, Projectile.update(dt, level, particles) en Projectile.js:26, Collectible.update(dt) en Collectible.js:8, Boss.update(dt, level, player, particles) en Boss.js:77, ShootingEnemy.update(dt, level, player, particles) en ShootingEnemy.js:75, Checkpoint.update(dt) en Checkpoint.js:13, Player.update(dt, input, level) en Player.js:23",
+        "Level.js lineas 1-7 importa 6 clases de entidad explicitamente (Enemy, FlyingEnemy, ShootingEnemy, Collectible, Boss, Checkpoint)",
+        "Level.js lineas 86-103 (parseEntities) usa cadena if/else sobre cell === N (codigo de tile magico) con instanciacion inline",
+        "Level.js lineas 123-129 (update) tiene tres firmas de llamada distintas: e.update(dt, this), e.update(dt, this, player, particles), c.update(dt), boss.update(dt, this, player, particles)"
+      ],
+      "confidence": "high",
+      "impact": "Agregar una nueva entidad (p.ej. MovingPlatform, LavaBubble) requiere modificar Level.js en 3 lugares (import, parseEntities, update, draw). El acoplamiento entre el registry de entidades y las clases es fragil y no escalara mas alla de ~10 tipos. Ademas, el contrato inconsistente rompe el Principio de Sustitucion de Liskov para una hipotetica jerarquia polimorfica."
+    },
+    {
+      "id": "F-03",
+      "severity": "high",
+      "claim": "src/core/Game.js (297 lineas medidas, 338 segun explore) concentra demasiadas responsabilidades para un unico orquestador (Facada + state machine + input router + listener registry + save coordinator + transition manager + draw dispatcher)",
+      "evidence": [
+        "Game.js importa 14 modulos (lineas 1-14) y coordina 14 subsistemas",
+        "Constructor (lineas 17-50) hace setup de 9 subsistemas, listeners y arranca loop; setupEventListeners (lineas 52-82) registra 3 handlers de window",
+        "updateGameplay (176-196) ejecuta 6 fases: tiempo, background, level, player, checkpoints, particles, camera, view, y dispatcha 3 codigos de retorno (DEAD/WIN/BOSS_DEFEATED)",
+        "state machine + transitions + handlePlayerDeath/handleLevelWin/handleBossDefeated/advanceAfterBoss consumen 7 metodos (lineas 218-292) con logica de juego embebida (calculo de gainedLife, saveScoreIfStorage, confetti emit, audio.play)",
+        "saveScoreIfStorage (294-296) cruza la frontera de persistencia, lo cual un orquestador puro no deberia hacer"
+      ],
+      "confidence": "high",
+      "impact": "Game.js se acerca al patron God Class: cualquier cambio (nuevo estado, nuevo evento de entrada, nueva politica de guardado) requiere editar este archivo. Los tests existentes (GameLogic.test.js) lo evitan testeando solo el modelo de estados, no el flujo completo. La extraccion de un modulo GameState/Transitions simplificaria refactors futuros."
+    },
+    {
+      "id": "F-04",
+      "severity": "medium",
+      "claim": "Los listeners globales de Input y Game nunca se desmontan; multiples instancias de Game o HMR de Vite producirian fugas y doble-dispatch",
+      "evidence": [
+        "src/core/Input.js:6 y :27 usan window.addEventListener('keydown'/'keyup') sin removerListener ni exponer destroy()",
+        "src/core/Game.js:53, :74, :75 registran 3 addEventListener sobre window sin cleanup",
+        "src/main.js:4 usa `window.onload = ...` que sobreescribe handlers previos (explore.json linea 154)",
+        "Explore.json:153 lo confirma: 'No teardown/unsubscribe logic for global event listeners ... potential memory leak if Game were to be destroyed and recreated'"
+      ],
+      "confidence": "high",
+      "impact": "En produccion no causa bug visible (una sola instancia Game), pero bloquea: HMR limpio de Vite, hot-reload del nivel en desarrollo, patron de reset/retry que destruya y recree Game, y tests deterministicos que instancien multiples veces."
+    },
+    {
+      "id": "F-05",
+      "severity": "medium",
+      "claim": "Player.update (lineas 23-79) y handleCollisions son metodos monoliticos que combinan fisica, 5 categorias de interaccion y resolucion de colisiones en un solo bloque",
+      "evidence": [
+        "Player.js: 324 lineas medidas (explore dice 357); update() abarca lineas 23-79 con ~57 lineas",
+        "explore.json seccion 'collisionSystem' lista 7 tipos de colision distintos (vs tiles, vs semisolid, vs enemies, vs boss, vs enemy projectiles, vs collectibles, vs goal, vs checkpoints, vs hazards) resueltos en cascada dentro de un unico metodo",
+        "Player.update retorna 'DEAD'/'WIN'/'BOSS_DEFEATED' (3 caminos de control) sin separacion de fases; ademas setea this.projectileBossDefeated como side-effect de updateProjectiles (linea 98) y luego lo lee en linea 74",
+        "No hay tests para Player segun explore.json: 'no tests for entity behaviors, collision resolution, physics accuracy'"
+      ],
+      "confidence": "medium",
+      "impact": "Bugfixes en colision requieren entender 60+ lineas; tuning de fisica (gravedad, friction) se mezcla con logica de juego. Refactor seguro solo es viable con cobertura de tests que aun no existe. Ademas, el side-effect this.projectileBossDefeated (set en updateProjectiles, leido en checkInteractions) es un code smell que se hara mas confuso con nuevas fuentes de daño."
+    },
+    {
+      "id": "F-06",
+      "severity": "medium",
+      "claim": "Boss.js (432 lineas medidas) concentra 4 estrategias de IA y 2 fases (Skyline Tyrant) en una sola clase con un metodo draw() extenso",
+      "evidence": [
+        "Boss.js: 432 lineas, el archivo mas grande del proyecto (explore confirma 482 en su medicion)",
+        "BOSS_CONFIGS (explore seccion 'dataDriven') define 4 tipos (crusher, mecha, gravity, skyline) cada uno con update/draw/logica embebida en la misma clase",
+        "Boss.draw() abarca ~140 lineas segun explore (322-460 aprox) con switch por tipo de boss",
+        "Boss.js:77 update firma (dt, level, player, particles) y Boss.js:304 takeDamage(amount, particles) ambos reciben player/particles inyectados mientras que Boss internamente delega a FlyingEnemy (boss.js importa FlyingEnemy segun explore)"
+      ],
+      "confidence": "high",
+      "impact": "Agregar un quinto boss requiere editar Boss.js en multiples metodos condicionales. La separacion Strategy (explore lo declara) no se refleja en archivos separados: es Strategy implementado como switch, no como clases polimorficas."
+    },
+    {
+      "id": "F-07",
+      "severity": "low",
+      "claim": "La fisica usa Math.pow(friction, dt*60) anclada a 60fps; el frame cap es 50ms pero la friccion diverge en tasas de frame inusuales",
+      "evidence": [
+        "src/entities/Player.js:36-37: `friction = isGrounded ? 0.85 : 0.96; vx *= Math.pow(friction, dt*60)`",
+        "explore.json linea 226: 'assumes 60fps reference frame, could behave differently at very different frame rates'",
+        "Game.js:136 cap dt a 0.05s (20fps minimo) lo cual acota la divergencia pero no la elimina"
+      ],
+      "confidence": "medium",
+      "impact": "A 144Hz (gaming monitors) la friccion es ligeramente diferente que a 60Hz. Cosmético, no bug funcional. Reemplazar con vx *= exp(-k*dt) elimina el sesgo de framerate."
+    },
+    {
+      "id": "F-08",
+      "severity": "low",
+      "claim": "No hay preload de assets: spriteAssets.js carga lazy on-first-draw, lo que puede causar parpadeo del primer frame",
+      "evidence": [
+        "src/utils/spriteAssets.js:3 declara `const spriteCache = new Map()` y drawSprite() consulta el cache en cada draw",
+        "explore.json seccion 'areasForImprovement' linea 404: 'No asset preloading system -- images loaded lazily on first draw call, may cause first-frame flicker'"
+      ],
+      "confidence": "high",
+      "impact": "Estetico, no estructural. El primer frame de cada entidad dibujada con sprite puede mostrar el fallback procedural por un frame antes de que la imagen decodee. Un preload de 8 PNGs al inicio de Game resolveria esto."
+    },
+    {
+      "id": "F-09",
+      "severity": "low",
+      "claim": "No hay boundary global de errores: una excepcion en update() o draw() mata silenciosamente el game loop (requestAnimationFrame deja de invocarse al lanzar)",
+      "evidence": [
+        "Game.js:135-146 loop() sin try/catch",
+        "explore.json linea 409: 'No error boundaries or global error handling -- uncaught exceptions in update/draw would stop the game loop'"
+      ],
+      "confidence": "high",
+      "impact": "En produccion con bugs latentes esto es la unica forma de 'crash silencioso' del juego. Una capa try/catch con logging y pause reduciria el tiempo de debug."
+    },
+    {
+      "id": "F-10",
+      "severity": "low",
+      "claim": "El sistema de colision hace O(n*m) sobre entidades-tiles y entidades-entidades; no usa spatial partitioning",
+      "evidence": [
+        "Level.js update (lineas 111-130) itera linearmente sobre enemies, flyingEnemies, shootingEnemies, collectibles, checkpoints, y llama inView() en cada uno (O(n))",
+        "Player.update internamente itera sobre projectiles y hace checks AABB contra TODOS los enemies lists (explore.json: 'projectileVsEnemies: AABB overlap check against all 3 enemy lists')",
+        "explore.json linea 401: 'fine at current scale but would not scale to hundreds of entities'"
+      ],
+      "confidence": "medium",
+      "impact": "A escala actual (~20-30 entidades por nivel) es invisible. Se vuelve relevante si el juego crece a niveles con cientos de enemigos o si se agrega streaming de chunks."
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "R-01",
+      "name": "Inyectar AudioManager en vez de usar singleton global",
+      "priority": "P0",
+      "modules": ["src/core/Audio.js", "src/entities/Player.js", "src/entities/Projectile.js", "src/entities/Checkpoint.js", "src/core/Game.js"],
+      "justification": "Rompe el acoplamiento oculto a `import { audio }` (4 archivos verificados). Habilita testing con FakeAudio (paralelo al patron FakeStorage ya usado en StorageManager). Permite tree-shaking si el audio se desactiva. Cambio mecanico: agregar parametro `audio` a constructores, pasar `this.audio` desde Game.js, eliminar el export const audio o mantenerlo solo como default para callers externos. Esfuerzo bajo (1-2h), zero riesgo si se mantiene fallback al singleton.",
+      "effort": "bajo"
+    },
+    {
+      "id": "R-02",
+      "name": "Introducir interfaz Entity con update(ctx) y draw(ctx) polimorficos",
+      "priority": "P0",
+      "modules": ["src/entities/*", "src/levels/Level.js", "src/core/Game.js"],
+      "justification": "Crea el contrato que Level.js necesita para iterar sin if/else por tipo. La interfaz debe encapsular el contexto que update/draw necesitan: `{ update(dt, ctx) }` donde `ctx = { level, player, particles, camera, audio, input }`. Level.js mantiene listas de entidades y las itera con la misma firma. Elimina la cadena if/else de parseEntities y el switch de Level.update. Esfuerzo medio (3-5h incluyendo el port de las 9 entidades). Impacto arquitectonico: el mas alto de todas las recomendaciones.",
+      "effort": "medio"
+    },
+    {
+      "id": "R-03",
+      "name": "Descomponer Game.js: extraer GameState machine y TransitionManager",
+      "priority": "P1",
+      "modules": ["src/core/Game.js", "nuevo: src/core/GameState.js", "nuevo: src/core/TransitionManager.js"],
+      "justification": "Game.js (297 lineas, 14 imports) combina orquestacion con state machine, input routing, transitions, save/load. Extraer: (a) `GameState` que encapsula el enum MENU/PLAY/GAME_OVER/GAME_WON y los handlers de transicion (handlePlayerDeath, handleLevelWin, handleBossDefeated, advanceAfterBoss); (b) `TransitionManager` para startTransition/updateTransition/transitioning flag. Game.js queda como puro orquestador (loop + delegacion). Esfuerzo medio (4-6h). Beneficio: simplifica tests, reduce el riesgo de regresiones al agregar estados.",
+      "effort": "medio"
+    },
+    {
+      "id": "R-04",
+      "name": "Particionar Player.update en fases testables (physics, collisions, interactions, projectiles)",
+      "priority": "P1",
+      "modules": ["src/entities/Player.js"],
+      "justification": "El metodo update() actual (lineas 23-79) y el handleCollisions resuelven 7 tipos de interaccion en cascada. Refactor: extraer `_applyInput(dt, input)`, `_integrateMotion(dt)`, `_resolveTileCollisions(level)`, `_resolveEntityInteractions(level)`, `_updateAndScoreProjectiles(dt, level)`, `_evaluateOutcome()` (el que retorna 'DEAD'/'WIN'/'BOSS_DEFEATED'). Cada metodo es testable en aislamiento con un level mock. Esfuerzo medio (3-4h). Habilita cobertura de tests que hoy no existe.",
+      "effort": "medio"
+    },
+    {
+      "id": "R-05",
+      "name": "Aniadir ciclo de vida teardown: destroy() en Input y Game",
+      "priority": "P1",
+      "modules": ["src/core/Input.js", "src/core/Game.js", "src/main.js"],
+      "justification": "Input.js registra keydown/keyup en window sin cleanup; Game.js registra mousedown y 2 keydown handlers. Agregar `Input.destroy()` que remueva los listeners registrados y un `Game.destroy()` que llame a `input.destroy()` y limpie el raf. Tambien reemplazar `window.onload =` en main.js:4 por `window.addEventListener('load', ...)` para no romper handlers externos. Esfuerzo bajo (1h). Desbloquea HMR limpio y patron de reset.",
+      "effort": "bajo"
+    },
+    {
+      "id": "R-06",
+      "name": "Reemplazar Strategy-in-switch de Boss.js con jerarquia polimorfica o composicion",
+      "priority": "P2",
+      "modules": ["src/entities/Boss.js", "nuevo: src/entities/bosses/CrusherStrategy.js, MechaStrategy.js, GravityStrategy.js, SkylineStrategy.js"],
+      "justification": "Boss.js declara 4 estrategias en explore.json pero las implementa como un switch interno en update() y draw(). Refactor: extraer una clase base `Boss` con un `strategy` inyectable (BossAI interface con `update(state, dt)`, `draw(ctx, state)`, `getSprite()`, `getPhases()`). Cada tipo de boss vive en su propio archivo. BOSS_CONFIGS se mantiene como data. Esfuerzo medio-alto (6-8h). Beneficio: agregar un boss nuevo no requiere editar Boss.js.",
+      "effort": "alto"
+    },
+    {
+      "id": "R-07",
+      "name": "Reemplazar cadena if/else de Level.parseEntities con entity registry declarativo",
+      "priority": "P2",
+      "modules": ["src/levels/Level.js", "src/utils/constants.js", "src/utils/entityRegistry.js (nuevo)"],
+      "justification": "Dependiente de R-02. Una vez que Entity interface existe, el parseo del grid puede ser data-driven: `ENTITY_REGISTRY = { 9: (x,y) => new Enemy(x,y), 16: (x,y) => new Collectible(x,y,'C'), 19: (x,y) => new Boss(x,y, levelConfig.bossType), ... }`. TILE_MAP y ENTITY_REGISTRY se fusionan o se mantienen paralelos. Agregar entidad = 1 linea en el registry. Esfuerzo bajo si R-02 esta hecho (1-2h), sino medio.",
+      "effort": "bajo"
+    },
+    {
+      "id": "R-08",
+      "name": "Wrap del game loop en try/catch con logging y pausa defensiva",
+      "priority": "P2",
+      "modules": ["src/core/Game.js"],
+      "justification": "El requestAnimationFrame en Game.js:135-146 no tiene error boundary. Una excepcion en una entidad mata el loop silenciosamente. Wrap `try { this.runXxxFrame(dt) } catch (e) { console.error(e); this.paused = true; this._showErrorOverlay(e); }` previene crash silencioso y da feedback al usuario/desarrollador. Esfuerzo bajo (1-2h).",
+      "effort": "bajo"
+    },
+    {
+      "id": "R-09",
+      "name": "Preload de sprites y backgrounds al iniciar Game",
+      "priority": "P3",
+      "modules": ["src/utils/spriteAssets.js", "src/core/Game.js", "src/core/Background.js"],
+      "justification": "El lazy load de spriteAssets.js puede causar flicker en el primer frame de cada entidad. Agregar `preloadImages(urls)` que cree los objetos Image y los coloque en el cache, llamado desde el constructor de Game. Mostrar un mini loading screen si tarda >100ms. Esfuerzo bajo (1-2h). Mejora UX sin impacto arquitectonico.",
+      "effort": "bajo"
+    },
+    {
+      "id": "R-10",
+      "name": "Reemplazar Math.pow(friction, dt*60) con decaimiento exponencial continuo",
+      "priority": "P3",
+      "modules": ["src/entities/Player.js", "src/entities/Enemy.js"],
+      "justification": "Friccion dependiente de 60fps de referencia. Reemplazar con `vx *= Math.exp(-k*dt)` donde k = -ln(friction)*60 (constante de decaimiento). Resultado identico a 60fps, framerate-independent. Esfuerzo bajo (30min). Bajo riesgo.",
+      "effort": "bajo"
+    }
+  ],
+  "risks": [
+    "Si R-01 (Audio DI) no se hace, la cobertura de tests de Player/Projectile/Checkpoint seguira en cero y el audio seguira siendo una 'caja negra' que cualquier cambio podria romper silenciosamente.",
+    "Si R-02 (Entity interface) no se hace, agregar la 5ta entidad (MovingPlatform, WindZone, Conveyor) requerira editar Level.js en 4 lugares, multiplicando la tasa de bugs en cada adicion. El proyecto dejara de escalar a partir de ~12-15 tipos de entidad.",
+    "Si R-04 (Player particion) no se hace, cualquier tuning de fisica (reducir gravedad, ajustar jumpForce) requiere entender 60+ lineas acopladas, aumentando el riesgo de regresiones silenciosas en colisiones/boss.",
+    "Si R-05 (teardown) no se hace, el HMR de Vite seguira creando fugas en cada save, y el patron de restart/reset del juego requerira un hack (location.reload()).",
+    "Si R-06 (Boss strategy) no se hace, agregar un boss (Roadmap del game_design_doc menciona 'boss concepts') requerira editar Boss.js en ~5 metodos, y el switch crecera linealmente.",
+    "Riesgo acumulativo de God Class en Game.js: si se duplica el tamano del proyecto (10 niveles, 6 bosses, mas estados de menu), Game.js probablemente superara 600 lineas y se volvera inmanejable.",
+    "Ausencia de error boundary (R-08): bugs latentes en draw() pueden matar el loop sin feedback. En un juego pulido al publico este riesgo es bajo, pero en desarrollo es la primera causa de 'la pantalla se congela y no se que paso'.",
+    "Sin preload (R-09): jugadores en conexiones lentas veran flicker del fallback procedural antes de los sprites. Cosmetic pero resta pulidez."
+  ],
+  "open_questions": [
+    "Cual es la hoja de ruta real para nuevas entidades/bosses? game_design_doc.md menciona 'boss concepts' y 'gaps' pero no hay fechas. Esto prioriza R-02 y R-06.",
+    "Hay voluntad de introducir TypeScript (.d.ts o migracion completa)? Una interface Entity seria trivial con TS y tendria enforcement estatico. Cambio costoso pero alto retorno a largo plazo.",
+    "El target de despliegue sigue siendo SPA pura o se anticipa empaquetado movil (Capacitor)? Esto afecta decisiones sobre listeners globales (R-05) y resize handling.",
+    "Los 18 test cases son suficientes como base? Vale la pena invertir en coverage de entidades (R-04) antes de seguir agregando features? El explore reporta 5 suites, 18 tests, 0 para entidades/collisions.",
+    "El singleton audio deberia ser inyectado via constructor (R-01) o reemplazado por un EventBus / Observer pattern? La segunda opcion es mas invasiva pero desacopla mas."
+  ],
+  "confidence": "high",
+  "metadata": {
+    "evidence_collected_via": [
+      "Lectura completa de explore.json (427 lineas)",
+      "Lectura directa de src/core/Game.js, src/core/Audio.js, src/core/Input.js, src/levels/Level.js, src/utils/constants.js",
+      "Conteo de lineas de los 9 entity files y 11 core files",
+      "Verificacion de imports de audio (4 archivos confirmados via grep)",
+      "Verificacion de firmas de update() en todas las entidades (8 firmas distintas)"
+    ],
+    "limitations": [
+      "No se leyeron Player.js completo, Boss.js completo, ni los tests directamente; las afirmaciones sobre su estructura interna se basan en explore.json y muestreo parcial",
+      "El numero de lineas medido por mi difiere del reportado en explore (Game.js 297 vs 338, Boss.js 432 vs 482, Player.js 324 vs 357) probablemente por inclusion de lineas en blanco o metricas distintas; las conclusiones estructurales no se ven afectadas"
+    ]
+  }
+}

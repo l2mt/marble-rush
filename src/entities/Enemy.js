@@ -1,13 +1,15 @@
 import { TILE_SIZE, COLORS } from '../utils/constants.js';
 import { drawSprite } from '../utils/spriteAssets.js';
+import { Entity } from './Entity.js';
 
-export class Enemy {
+export class Enemy extends Entity {
     constructor(x, y) {
-        this.x = x; this.y = y; this.width = TILE_SIZE; this.height = TILE_SIZE;
+        super(x, y, TILE_SIZE, TILE_SIZE);
         this.vx = 80; this.color = COLORS.enemy; this.isDead = false;
         this.squishTimer = 0;
     }
-    update(dt, level) {
+    update(dt, ctx) {
+        const { level } = ctx;
         if (this.isDead) {
             this.squishTimer += dt;
             return;

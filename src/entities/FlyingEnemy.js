@@ -1,14 +1,12 @@
 import { TILE_SIZE } from '../utils/constants.js';
 import { drawSprite } from '../utils/spriteAssets.js';
+import { Entity } from './Entity.js';
 
-export class FlyingEnemy {
+export class FlyingEnemy extends Entity {
     constructor(x, y) {
+        super(x, y, 32, 24);
         this.baseX = x;
         this.baseY = y;
-        this.x = x;
-        this.y = y;
-        this.width = 32;
-        this.height = 24;
 
         // Sine wave movement
         this.amplitude = 60;   // Vertical oscillation pixels
@@ -20,7 +18,8 @@ export class FlyingEnemy {
         this.squishTimer = 0;
     }
 
-    update(dt, level) {
+    update(dt, ctx) {
+        const { level } = ctx;
         if (this.isDead) {
             this.squishTimer += dt;
             return;

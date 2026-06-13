@@ -1,6 +1,7 @@
 import { TILE_SIZE, GRAVITY, TERMINAL_VELOCITY, VISUAL_THEMES, UI_COLORS } from '../utils/constants.js';
 import { drawSprite } from '../utils/spriteAssets.js';
 import { FlyingEnemy } from './FlyingEnemy.js';
+import { Entity } from './Entity.js';
 
 const BOSS_CONFIGS = {
     crusher: {
@@ -26,17 +27,15 @@ const BOSS_CONFIGS = {
     }
 };
 
-export class Boss {
+export class Boss extends Entity {
     constructor(x, y, type = 'crusher') {
         const cfg = BOSS_CONFIGS[type] || BOSS_CONFIGS.crusher;
+        // Gravity Lord and Skyline Tyrant hover a couple of tiles above their spawn point
+        const startY = (type === 'gravity' || type === 'skyline') ? y - TILE_SIZE * 2 : y;
+        super(x, startY, cfg.width, cfg.height);
         this.type = type;
         this.name = cfg.name;
-        this.x = x;
-        // Gravity Lord and Skyline Tyrant hover a couple of tiles above their spawn point
-        this.y = (type === 'gravity' || type === 'skyline') ? y - TILE_SIZE * 2 : y;
         this.baseY = this.y; // For floating behavior
-        this.width = cfg.width;
-        this.height = cfg.height;
         this.health = cfg.health;
         this.maxHealth = cfg.health;
         this.color = cfg.color;
@@ -74,7 +73,8 @@ export class Boss {
         return 'bossCrusher';
     }
 
-    update(dt, level, player, particles) {
+    update(dt, ctx) {
+        const { level, player, particles } = ctx;
         if (this.state === 'DEAD') {
             this.deathTimer += dt;
             if (this.deathTimer > 2) return;
@@ -83,10 +83,10 @@ export class Boss {
         this.flashTimer = Math.max(0, this.flashTimer - dt);
         this.attackCooldown = Math.max(0, this.attackCooldown - dt);
 
-        if (this.behavior === 'jumping') this.updateJumping(dt, level, player, particles);
-        else if (this.behavior === 'dashing') this.updateDashing(dt, level, player, particles);
-        else if (this.behavior === 'floating') this.updateFloating(dt, level, player, particles);
-        else if (this.behavior === 'tyrant') this.updateTyrant(dt, level, player, particles);
+        if (this.behavior === 'jumping') this.updateJumping(dt, ctx);
+        else if (this.behavior === 'dashing') this.updateDashing(dt, ctx);
+        else if (this.behavior === 'floating') this.updateFloating(dt, ctx);
+        else if (this.behavior === 'tyrant') this.updateTyrant(dt, ctx);
 
         // Keep boss in bounds - clamp to arena area
         const arenaStart = Math.max(0, level.width - 400);
@@ -119,7 +119,8 @@ export class Boss {
         }
     }
 
-    updateJumping(dt, level, player, particles) {
+    updateJumping(dt, ctx) {
+        const { level, player, particles } = ctx;
         if (this.state === 'IDLE') {
             const dx = player.x - this.x;
             if (Math.abs(dx) < this.cfg.detectionRange && this.attackCooldown <= 0) {
@@ -140,7 +141,8 @@ export class Boss {
         this.applyGroundPhysics(dt, level);
     }
 
-    updateDashing(dt, level, player, particles) {
+    updateDashing(dt, ctx) {
+        const { level, player, particles } = ctx;
         if (this.state === 'IDLE') {
             // Patrol slowly
             this.vx *= Math.pow(0.85, dt * 60);
@@ -171,7 +173,8 @@ export class Boss {
         this.applyGroundPhysics(dt, level);
     }
 
-    updateFloating(dt, level, player, particles) {
+    updateFloating(dt, ctx) {
+        const { level, player, particles } = ctx;
         this.floatTime += dt;
 
         if (this.state === 'IDLE') {
@@ -218,7 +221,8 @@ export class Boss {
         }
     }
 
-    updateTyrant(dt, level, player, particles) {
+    updateTyrant(dt, ctx) {
+        const { level, player, particles } = ctx;
         this.floatTime += dt;
         const hpPct = this.health / this.maxHealth;
         // Phase 1: ranged hover+dive. Phase 2: same + summon drones. Phase 3: rapid dash sweeps.

@@ -1,16 +1,17 @@
 import { TILE_SIZE } from '../utils/constants.js';
-import { audio } from '../core/Audio.js';
+import { audio as defaultAudio } from '../core/Audio.js';
+import { Entity } from './Entity.js';
 
-export class Checkpoint {
-    constructor(x, y) {
-        this.x = x;
-        this.y = y;
+export class Checkpoint extends Entity {
+    constructor(x, y, audioParam = null) {
+        super(x, y, TILE_SIZE, TILE_SIZE);
+        this.audio = audioParam || defaultAudio;
         this.activated = false;
         this.animationTimer = 0;
         this.glowIntensity = 0;
     }
 
-    update(dt) {
+    update(dt, _ctx) {
         this.animationTimer += dt * 3; // Animation speed
         this.glowIntensity = (Math.sin(this.animationTimer) + 1) * 0.5; // 0 to 1
     }
@@ -30,7 +31,7 @@ export class Checkpoint {
             if (particles) {
                 particles.emit(this.x + TILE_SIZE/2, this.y + TILE_SIZE/2, 'sparkle', 15);
             }
-            audio.play('checkpoint');
+            this.audio.play('checkpoint');
 
             return { x: this.x + TILE_SIZE/2, y: this.y + TILE_SIZE/2 }; // Return checkpoint position
         }

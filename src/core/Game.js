@@ -91,7 +91,7 @@ export class Game {
         this.level = new Level(LEVELS[index]);
         this.background.setTheme(themeForLevel(index));
 
-        this.player = new Player(this.level.startX, this.level.startY, this.particles);
+        this.player = new Player(this.level.startX, this.level.startY, this.particles, audio);
         this.player.lives = prevLives;
         this.player.score = prevScore;
         if (this.selectedSkin) this.player.setSkin(this.selectedSkin);

@@ -1,10 +1,6 @@
 import { TILE_SIZE, TILE_MAP, COLORS, VISUAL_THEMES } from '../utils/constants.js';
-import { Enemy } from '../entities/Enemy.js';
-import { FlyingEnemy } from '../entities/FlyingEnemy.js';
-import { ShootingEnemy } from '../entities/ShootingEnemy.js';
-import { Collectible } from '../entities/Collectible.js';
-import { Boss } from '../entities/Boss.js';
-import { Checkpoint } from '../entities/Checkpoint.js';
+import { ENTITY_REGISTRY } from '../utils/entityRegistry.js';
+import { audio } from '../core/Audio.js';
 
 export class Level {
     constructor(levelConfig) {
@@ -84,22 +80,41 @@ export class Level {
         return 'hill';
     }
     parseEntities() {
+        const deps = { audio, bossType: this.bossType };
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
                 const cell = this.grid[r][c];
-                if (cell === 2) { this.startX = c * TILE_SIZE + TILE_SIZE / 2; this.startY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
-                else if (cell === 3) { this.goalX = c * TILE_SIZE + TILE_SIZE / 2; this.goalY = r * TILE_SIZE + TILE_SIZE / 2; this.grid[r][c] = 0; }
-                else if (cell === 9) { this.enemies.push(new Enemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
-                else if (cell === 21) { this.flyingEnemies.push(new FlyingEnemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
-                else if (cell === 22) { this.shootingEnemies.push(new ShootingEnemy(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
-                else if (cell === 8) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'P')); this.grid[r][c] = 0; }
-                else if (cell === 16) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'C')); this.grid[r][c] = 0; }
-                else if (cell === 17) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'FireFlower')); this.grid[r][c] = 0; }
-                else if (cell === 18) { this.collectibles.push(new Collectible(c * TILE_SIZE, r * TILE_SIZE, 'IceFlower')); this.grid[r][c] = 0; }
-                else if (cell === 19) { this.boss = new Boss(c * TILE_SIZE, r * TILE_SIZE, this.bossType); this.grid[r][c] = 0; }
-                else if (cell === 20) { this.checkpoints.push(new Checkpoint(c * TILE_SIZE, r * TILE_SIZE)); this.grid[r][c] = 0; }
+                const cx = c * TILE_SIZE;
+                const cy = r * TILE_SIZE;
+
+                if (cell === 2) {
+                    this.startX = cx + TILE_SIZE / 2;
+                    this.startY = cy + TILE_SIZE / 2;
+                    this.grid[r][c] = 0;
+                } else if (cell === 3) {
+                    this.goalX = cx + TILE_SIZE / 2;
+                    this.goalY = cy + TILE_SIZE / 2;
+                    this.grid[r][c] = 0;
+                } else {
+                    const factory = ENTITY_REGISTRY[cell];
+                    if (factory) {
+                        const entity = factory(cx, cy, deps);
+                        this._addEntity(entity, cell);
+                        this.grid[r][c] = 0;
+                    }
+                }
             }
         }
+    }
+
+    /** @private Route entity to the correct list based on tile ID. */
+    _addEntity(entity, cell) {
+        if (cell === 9) this.enemies.push(entity);                          // Ground enemy
+        else if (cell === 21) this.flyingEnemies.push(entity);              // Flying enemy
+        else if (cell === 22) this.shootingEnemies.push(entity);            // Shooting enemy
+        else if (cell === 8 || cell === 16 || cell === 17 || cell === 18) this.collectibles.push(entity); // Collectibles
+        else if (cell === 19) this.boss = entity;                           // Boss (singular)
+        else if (cell === 20) this.checkpoints.push(entity);                // Checkpoint
     }
     getTileAt(x, y) {
         const col = Math.floor(x / TILE_SIZE); const row = Math.floor(y / TILE_SIZE);
@@ -120,13 +135,15 @@ export class Level {
             (e.x + (e.width || 40) >= viewLeft && e.x <= viewRight &&
              e.y + (e.height || 40) >= viewTop && e.y <= viewBottom);
 
-        this.enemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, this); });
-        this.flyingEnemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, this); });
+        const ctx = { level: this, player, particles, camera };
+
+        this.enemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, ctx); });
+        this.flyingEnemies.forEach(e => { if (inView(e) || e.isDead) e.update(dt, ctx); });
         // Shooting enemies need a wider view so their shots can still travel on-screen
-        this.shootingEnemies.forEach(e => { if (inView(e) || e.projectiles.length > 0 || e.isDead) e.update(dt, this, player, particles); });
-        this.collectibles.forEach(c => c.update(dt));
-        this.checkpoints.forEach(c => c.update(dt));
-        if (this.boss) this.boss.update(dt, this, player, particles);
+        this.shootingEnemies.forEach(e => { if (inView(e) || e.projectiles.length > 0 || e.isDead) e.update(dt, ctx); });
+        this.collectibles.forEach(c => c.update(dt, ctx));
+        this.checkpoints.forEach(c => c.update(dt, ctx));
+        if (this.boss) this.boss.update(dt, ctx);
     }
 
     draw(ctx, camera) {

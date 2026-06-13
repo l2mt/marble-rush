@@ -1,0 +1,427 @@
+﻿{
+  "project": {
+    "name": "marble-rush",
+    "version": "5.0.0",
+    "type": "module",
+    "description": "Fast-paced 2D platformer built with JavaScript, HTML5 Canvas, and Vite",
+    "rootPath": "C:\\games\\marble-rush",
+    "buildTool": "Vite 5.x",
+    "testFramework": "Vitest 4.x (environment: jsdom)",
+    "language": "JavaScript (ES Modules)"
+  },
+  "fileStructure": {
+    "rootFiles": [
+      {"path":"package.json","role":"Project manifest, scripts, dependencies"},
+      {"path":"vite.config.js","role":"Vite bundler config: base='./', output to dist/"},
+      {"path":"vitest.config.js","role":"Vitest config: jsdom env, setup file, globals"},
+      {"path":"index.html","role":"SPA entry: canvas#gameCanvas (800x600), overlay elements, script module"},
+      {"path":"task.md","role":"Phase checklist (all 6 phases complete)"},
+      {"path":"README.md","role":"User-facing documentation"},
+      {"path":"game_design_doc.md","role":"Design doc: features, gaps, boss concepts, roadmap"},
+      {"path":"implementation_plan.md","role":"Pause functionality implementation plan"},
+      {"path":"AGENTS.md","role":"AI agent guidelines for this project"},
+      {"path":".gitignore","role":"Standard Node/Vite gitignore"},
+      {"path":"dist/","role":"Production build output (gitignored)"},
+      {"path":"public/assets/","role":"Static assets: backgrounds (4 PNGs), sprites raw/processed (8 PNGs each), mockup"}
+    ]
+  }
+,  "srcDirectory": {
+    "entryPoint": "src/main.js",
+    "styleSheet": "src/style.css",
+    "core": [
+      {"file":"src/core/Game.js","role":"Main game orchestrator, state machine, game loop"},
+      {"file":"src/core/Input.js","role":"Keyboard input capture with consume pattern"},
+      {"file":"src/core/Camera.js","role":"Smooth-follow camera with clamping"},
+      {"file":"src/core/Background.js","role":"Parallax background: raster images + procedural fallback"},
+      {"file":"src/core/Audio.js","role":"Web Audio API synthesized sound, singleton export"},
+      {"file":"src/core/StorageManager.js","role":"localStorage persistence for high scores and player name"},
+      {"file":"src/core/Menu.js","role":"Main menu: skin selection, high scores display"},
+      {"file":"src/core/Hud.js","role":"In-game HUD: level name, hearts/lives, boss bar, +1 LIFE flash"},
+      {"file":"src/core/Overlays.js","role":"Pause, Game Over, and You Win overlay screens"},
+      {"file":"src/core/GameView.js","role":"DOM bridge: scoreboard, name field, overlay visibility"},
+      {"file":"src/core/LevelThemes.js","role":"Level index to theme key mapping"}
+    ],
+    "entities": [
+      {"file":"src/entities/Player.js","role":"Player: physics, movement, jump, shooting, collision"},
+      {"file":"src/entities/Enemy.js","role":"Ground patrol enemy with wall/chasm detection"},
+      {"file":"src/entities/FlyingEnemy.js","role":"Flying enemy with sinusoidal movement"},
+      {"file":"src/entities/ShootingEnemy.js","role":"Stationary turret enemy that shoots projectiles"},
+      {"file":"src/entities/Projectile.js","role":"Player projectile: fire (linear) and ice (parabolic arc)"},
+      {"file":"src/entities/Particle.js","role":"Particle effects system with object pool"},
+      {"file":"src/entities/Collectible.js","role":"Collectible items: Powerup(P), Coin, FireFlower, IceFlower"},
+      {"file":"src/entities/Checkpoint.js","role":"Checkpoint flag: proximity activation, respawn point"},
+      {"file":"src/entities/Boss.js","role":"4 boss types: Crusher, Mecha-Marble, Gravity Lord, Skyline Tyrant"}
+    ],
+    "levels": [
+      {"file":"src/levels/Level.js","role":"Level loader: parses ASCII grid into tilemap + entities"},
+      {"file":"src/levels/levelData.js","role":"Declarative level definitions (4 levels as ASCII arrays)"}
+    ],
+    "utils": [
+      {"file":"src/utils/constants.js","role":"All game constants: physics, colors, themes, tile map, skins, projectiles"},
+      {"file":"src/utils/spriteAssets.js","role":"Raster sprite loader with lazy cache and draw helper"}
+    ],
+    "tests": [
+      {"file":"src/__tests__/setup.js","role":"Test infrastructure: mock canvas, mock context, DOM setup"},
+      {"file":"src/__tests__/GameLogic.test.js","role":"Unit tests: death, checkpoint respawn, boss defeat, transitions"},
+      {"file":"src/__tests__/GameView.test.js","role":"Unit tests: DOM bridge, name persistence, visibility"},
+      {"file":"src/__tests__/Hud.test.js","role":"Unit tests: level name, hearts, boss bar, life flash"},
+      {"file":"src/__tests__/Overlays.test.js","role":"Unit tests: pause, game over, win overlays"},
+      {"file":"src/__tests__/LevelThemes.test.js","role":"Unit tests: theme mapping and fallback"}
+    ]
+  }
+,
+  "moduleSummaries": {
+    "src/main.js":{"lines":7,"role":"App entry point. Imports CSS and Game class. Creates Game instance on window.onload with canvas element.","pattern":"Minimal bootstrap with no global variables."},
+    "src/style.css":{"lines":99,"role":"Responsive layout CSS. Full-viewport centering, 4:3 aspect ratio canvas container, overlay positioning, name input field styling. Uses aspect-ratio and min() for responsive canvas. Dark theme #0f0f1a."},
+    "src/core/Game.js":{"lines":338,"role":"Central orchestrator Facade pattern. Manages game state machine (MENU/PLAY/GAME_OVER/GAME_WON), game loop, entity coordination, lifecycle events. All game state lives in this instance.","stateMachine":["MENU -> PLAY (skin select)","PLAY -> GAME_OVER (lives=0)","PLAY -> GAME_WON (last level)","any -> MENU (returnToMenu)"],"gameLoop":"requestAnimationFrame-based. dt capped at 0.05s. Routes to state-specific handler each frame."},
+    "src/core/Input.js":{"lines":52,"role":"Keyboard input handling. Edge-triggered (one-shot) events via consume*() methods + continuous key state tracking. Guards against capturing input when name field is focused."},
+    "src/core/Camera.js":{"lines":12,"role":"Smooth-follow 2D camera. Target X = player.x - width*0.3 (left-third placement). Lerps at 0.1 rate. Clamped to level bounds."},
+    "src/core/Background.js":{"lines":143,"role":"Parallax background: raster PNG images or procedural fallback (sky gradient, cloud shapes, 3-layer terrain ridges). 4 themed signatures (speed lines, platforms, skyscrapers). 10 drifting clouds."},
+    "src/core/Audio.js":{"lines":148,"role":"Singleton AudioManager via Web Audio API. 11 synthesized SFX, 4 procedural chip-tune music themes. Lazy AudioContext creation. Toggle with N key."},
+    "src/core/StorageManager.js":{"lines":59,"role":"localStorage wrapper: high scores (top 5), player name. DI-friendly constructor. try/catch on all ops."},
+    "src/core/Menu.js":{"lines":73,"role":"Main menu: 3 marble skin options (circle hit test), high scores table, control instructions. Click detection via checkClick(mx, my)."},
+    "src/core/Hud.js":{"lines":107,"role":"In-game HUD: level name (stroke+fill), heart-based lives display (bezierCurveTo), boss health bar (3 color zones), +1 LIFE fading flash."},
+    "src/core/Overlays.js":{"lines":68,"role":"Full-screen overlays: Pause (dark, PAUSED text), Game Over (dark-red, score+level), Win (dark, final score+time+thanks)."},
+    "src/core/GameView.js":{"lines":61,"role":"DOM bridge (Adapter pattern): scoreboard DOM updates (innerText), name field persistence, overlay visibility toggling, typing guard detection."},
+    "src/core/LevelThemes.js":{"lines":9,"role":"Maps level index 0-3 to theme keys ['hill','speed','kaizo','neon']. Falls back to 'hill'."},
+    "src/levels/Level.js":{"lines":248,"role":"Parses ASCII grid -> tilemap + entities. Validates rows, warns on unknown chars. Entity extraction (S,G,E,@,!,P,C,F,I,B,C,M,>,<,o). 200px culling margin. Theme-derived tile rendering with grass-top detection. Goal star only visible after boss defeat."},
+    "src/levels/levelData.js":{"lines":62,"role":"Pure data: 4 levels as ASCII arrays. Tile chars: space=air, #=solid, S=start, G=goal, ^=hazard, -=platform, M=spring, >=boostR, <=boostL, o=coin, P=powerup, F=FireFlower, I=IceFlower, E=enemy, @=flying, !=shooting, B=boss, C=checkpoint."},
+    "src/utils/constants.js":{"lines":171,"role":"Central constants: TILE_SIZE=40, GRAVITY=1500, TERMINAL_VELOCITY=1200. 4 VISUAL_THEMES with full color palettes. TILE_MAP (18 char mappings). SKINS (3 player skins). PROJECTILE config (fire/ice speeds, gravity, cooldowns). UI_COLORS, BACKGROUND_IMAGES, SPRITE_IMAGES. randomRange() utility."},
+    "src/utils/spriteAssets.js":{"lines":36,"role":"Lazy sprite image cache (module-level Map). drawSprite() with aspect-ratio scaling, flipX, alpha. Returns false when image unavailable (caller uses procedural fallback)."},
+    "src/entities/Player.js":{"lines":357,"role":"Player: circle physics (r=14), moveSpeed=450, jumpForce=780, double jump at 0.9x. Fire/Ice shooting. 2-point probe collision vs tiles. Corner slip (nudge 4px over walls). Enemy stomp, boss stomp (0.4s immunity). Collectible pickup, goal detection. Returns 'DEAD'/'WIN'/'BOSS_DEFEATED'. Speed afterimages, double-jump glow, power-up aura, rolling rotation."},
+    "src/entities/Enemy.js":{"lines":53,"role":"Ground patrol: vx=80, turns at walls and chasms. Squish death animation (0.5s). Sprite with procedural fallback."},
+    "src/entities/FlyingEnemy.js":{"lines":87,"role":"Flying enemy: sinusoidal movement (amp=60, freq=2Hz), vx=60, edge bounce. Can be boss-add. Flapping wing animation."},
+    "src/entities/ShootingEnemy.js":{"lines":151,"role":"Stationary turret + EnemyProjectile inner class. Shoots at player within 300px every 2.5s. Projectile: vx=200, r=6, life=3s, destroyed by walls. Plant-in-pot procedural art."},
+    "src/entities/Projectile.js":{"lines":107,"role":"Player projectile: Fire (vx=900, linear, tail flame) and Ice (vx=650, parabolic arc with lift=320 gravity=1000, crystal shape). Returns structured {hitEnemy, bossDefeated} result."},
+    "src/entities/Particle.js":{"lines":57,"role":"ParticleSystem pool (max 500, FIFO eviction). 6 types: dust, sparkle, boost, explosion, enemy_death, confetti. Radial velocity, life decay, alpha-faded circle rendering."},
+    "src/entities/Collectible.js":{"lines":57,"role":"4 collectible types: P=double-jump orb, C=spinning coin, FireFlower=flame bud, IceFlower=rotated crystal. Floating animation via sin(timer)."},
+    "src/entities/Checkpoint.js":{"lines":91,"role":"Checkpoint flag: proximity activation (<50px), sparkle particles + sound. Idle (blue flag with pulsing glow) / Activated (golden flag with check mark). Returns respawn position."},
+    "src/entities/Boss.js":{"lines":482,"role":"4 boss types with Strategy-pattern AI: Crusher (jump+groundSlam, hp=3), Mecha-Marble (dash, hp=4), Gravity Lord (hover+dive, hp=5), Skyline Tyrant (3-phase: dive/summonFlyingDrones/dashSweep, hp=5). Sprite rendering with detailed procedural fallbacks per type. Health bar above boss. Flash on damage. Boss arena clamped to last 400px."}
+  },
+  "dependencyGraph": {
+    "entryPoint": "src/main.js",
+    "topology": {
+      "src/main.js": ["src/core/Game.js", "src/style.css"],
+      "src/core/Game.js": ["src/core/Input.js", "src/core/Camera.js", "src/core/Menu.js", "src/core/Background.js", "src/levels/Level.js", "src/levels/levelData.js", "src/entities/Player.js", "src/entities/Particle.js", "src/core/StorageManager.js", "src/core/Audio.js", "src/core/GameView.js", "src/core/Hud.js", "src/core/Overlays.js", "src/core/LevelThemes.js"],
+      "src/core/Input.js": [],
+      "src/core/Camera.js": [],
+      "src/core/Menu.js": ["src/utils/constants.js"],
+      "src/core/Background.js": ["src/utils/constants.js"],
+      "src/core/Audio.js": [],
+      "src/core/StorageManager.js": [],
+      "src/core/Hud.js": ["src/entities/Player.js", "src/utils/constants.js"],
+      "src/core/Overlays.js": ["src/utils/constants.js"],
+      "src/core/GameView.js": [],
+      "src/core/LevelThemes.js": [],
+      "src/levels/Level.js": ["src/utils/constants.js", "src/entities/Enemy.js", "src/entities/FlyingEnemy.js", "src/entities/ShootingEnemy.js", "src/entities/Collectible.js", "src/entities/Boss.js", "src/entities/Checkpoint.js"],
+      "src/levels/levelData.js": [],
+      "src/utils/constants.js": [],
+      "src/utils/spriteAssets.js": ["src/utils/constants.js"],
+      "src/entities/Player.js": ["src/utils/constants.js", "src/entities/Projectile.js", "src/core/Audio.js"],
+      "src/entities/Enemy.js": ["src/utils/constants.js", "src/utils/spriteAssets.js"],
+      "src/entities/FlyingEnemy.js": ["src/utils/constants.js", "src/utils/spriteAssets.js"],
+      "src/entities/ShootingEnemy.js": ["src/utils/constants.js", "src/utils/spriteAssets.js"],
+      "src/entities/Projectile.js": ["src/utils/constants.js", "src/core/Audio.js"],
+      "src/entities/Particle.js": ["src/utils/constants.js"],
+      "src/entities/Collectible.js": ["src/utils/constants.js"],
+      "src/entities/Checkpoint.js": ["src/utils/constants.js", "src/core/Audio.js"],
+      "src/entities/Boss.js": ["src/utils/constants.js", "src/utils/spriteAssets.js", "src/entities/FlyingEnemy.js"]
+    },
+    "highlyConnectedNodes": [
+      "src/utils/constants.js (imported by 14 files - central configuration hub)",
+      "src/core/Audio.js (imported by 4 files via singleton audio export)",
+      "src/utils/spriteAssets.js (imported by 4 entity files for sprite rendering)",
+      "src/core/Game.js (imports 14 modules - central orchestrator facade)"
+    ],
+    "circularDependencies": "None detected. Dependency graph is a strict DAG."
+  },
+  "designPatterns": [
+    {"name":"Singleton","location":"src/core/Audio.js","description":"AudioManager instantiated at module level as `export const audio = new AudioManager()`. All entities import audio directly. Also: spriteCache Map in spriteAssets.js."},
+    {"name":"Facade","location":"src/core/Game.js","description":"Game class coordinates 14 subsystems (input, camera, background, audio, storage, menu, HUD, overlays, view, levels, player, particles, collectibles, bosses) through a unified interface."},
+    {"name":"State Machine","location":"src/core/Game.js, src/entities/Boss.js","description":"Game: MENU/PLAY/GAME_OVER/GAME_WON. Boss: IDLE/ATTACKING/DEAD + DASHING/DIVING/RISING for Tyrant."},
+    {"name":"Strategy","location":"src/entities/Boss.js","description":"Four distinct AI behaviors (jumping/dashing/floating/tyrant) selected by boss type configuration. Each has its own update cycle methods."},
+    {"name":"Object Pool","location":"src/entities/Particle.js","description":"ParticleSystem caps at 500 particles. When full, oldest particle is evicted (FIFO shift). Active particles filtered after each update cycle."},
+    {"name":"Observer/Consumer","location":"src/core/Input.js","description":"Edge-triggered event pattern: keyDown sets press flag + held state, keyUp clears held, consume*() returns true once and clears flag."},
+    {"name":"Data-Driven Design","location":"src/levels/levelData.js, src/entities/Boss.js","description":"Levels defined as ASCII arrays with char-to-tile mapping. Boss configs as static BOSS_CONFIGS data objects. VISUAL_THEMES as color palette data configs."},
+    {"name":"Adapter/View-Bridge","location":"src/core/GameView.js","description":"Bridges game world state to DOM elements (score, time, player name, overlay visibility). All DOM manipulation isolated in this class."},
+    {"name":"Dependency Injection","location":"src/core/StorageManager.js","description":"Constructor accepts custom storage backend (defaults to window.localStorage), enabling testability with FakeStorage."},
+    {"name":"Composite (Draw Hierarchy)","location":"src/core/Game.js drawWorld(), src/levels/Level.js draw()","description":"Game.drawWorld() calls background.draw, level.draw (tiles), player.draw, particles.draw. Level.draw delegates entity drawing to each entity's own draw method."}
+  ],
+  "globalState": [
+    {"name":"audio","type":"Singleton instance","location":"src/core/Audio.js line 148","impact":"Used directly by Player, Projectile, Checkpoint entities. Mutable state: enabled toggle, music timer, musicStep. Risk: Low - idiomatic singleton for audio."},
+    {"name":"spriteCache","type":"Module-level Map","location":"src/utils/spriteAssets.js line 3","impact":"Lazy-loaded Image object cache. Read-only from outside module. Risk: Low - write-once cache."},
+    {"name":"window event listeners","type":"DOM events on global window","location":"src/core/Input.js (keydown/keyup), src/core/Game.js (mousedown, keydown)","impact":"Global keyboard/mouse handling. No teardown/unsubscribe logic. Risk: Medium - potential memory leak if multiple Game instances created."},
+    {"name":"window.localStorage","type":"Browser API","location":"src/core/StorageManager.js","impact":"Persistent data across sessions. Read/write wrapped in try/catch. Risk: Low - well-managed with error handling."},
+    {"name":"window.onload","type":"Event handler","location":"src/main.js line 4","impact":"Single entry point. Overwrites previous onload handlers. Risk: Low for simple SPAs."},
+    {"name":"DOM element references","type":"Live element references","location":"src/core/GameView.js (nameField, nameInput, overlay, scoreVal, timeVal)","impact":"Direct DOM manipulation via innerText/style.display/classList. Risk: Low - operations are idempotent."}
+  ],
+  "gameLoop": {
+    "type": "requestAnimationFrame-based single loop",
+    "location": "src/core/Game.js lines 135-146",
+    "dtCalculation": "dt = Math.min((timestamp - lastTime) / 1000, 0.05) -- capped at 50ms to prevent physics explosion on frame drops",
+    "frameSequence": [
+      "1. Clear canvas: ctx.clearRect(0, 0, 800, 600)",
+      "2. Route to state-specific handler based on this.state:",
+      "   - MENU: background.draw + menu.draw",
+      "   - PLAY: check pause toggle -> if paused: drawWorld + pause overlay -> else: updateGameplay(dt) + drawWorld + HUD",
+      "   - GAME_OVER: background.draw + level.draw + particles.update/draw + gameOver overlay (accepts input after 1.5s delay)",
+      "   - GAME_WON: background.draw + particles.update/draw + random confetti + win overlay (accepts input after 1.5s delay)",
+      "3. requestAnimationFrame(this.loop) for next frame"
+    ],
+    "updateGameplayOrder": [
+      "1. time += dt",
+      "2. background.update(dt) -- cloud drift",
+      "3. level.update(dt, player, particles, camera) -- all entities with viewport culling (200px margin)",
+      "4. player.update(dt, input, level) -- returns status code: null/'DEAD'/'WIN'/'BOSS_DEFEATED'",
+      "5. updateCheckpoints() -- iterates checkpoints, checks proximity activation",
+      "6. particles.update(dt) -- advances all active particles, filters dead ones",
+      "7. camera.update(player, levelWidth, levelHeight) -- smooth-follow with lerp",
+      "8. view.updateDomScoreboard(player.score, time) -- DOM spans update",
+      "9. Handle status: DEAD -> handlePlayerDeath(), WIN -> handleLevelWin(), BOSS_DEFEATED -> handleBossDefeated()"
+    ],
+    "transitionSystem": "Time-based (not frame-counted). startTransition(type, seconds) sets transitioning=true and a countdown timer. updateTransition(dt) decrements and triggers advanceAfterBoss() on expiry."
+  },
+  "renderingSystem": {
+    "api": "Canvas 2D (canvas.getContext('2d')) -- no WebGL",
+    "resolution": "800x600 internal, CSS-scaled to viewport via aspect-ratio: 4/3 and min() on canvasWrap",
+    "cameraTransform": "Manual subtraction per draw call: screenX = worldX - camera.x, screenY = worldY - camera.y. No ctx.setTransform used globally.",
+    "drawOrder": [
+      "1. Background (parallax sky gradient or raster image, clouds, terrain ridges)",
+      "2. Level tiles (viewport-culled grid loop with theme-colored tile types)",
+      "3. Platform elements (springs, boost pads drawn as tile decorations)",
+      "4. Collectibles (floating sin-wave animation)",
+      "5. Checkpoints (idle/activated flag with pulsing glow)",
+      "6. Enemies (block/flying/shooting, sprite or procedural with direction-aware eyes)",
+      "7. Boss (sprite or detailed procedural per type, with health bar overlay)",
+      "8. Goal star (pulsing Math.sin shape, only visible if boss defeated or absent)",
+      "9. Player projectiles (fire tail flame / ice crystal)",
+      "10. Player (rolling rotation, speed afterimages, double-jump glow ring, power-up aura ring)",
+      "11. Particles (alpha-faded colored circles, all types)",
+      "12. HUD (level name, hearts, boss HP bar, +1 LIFE flash)",
+      "13. Overlays (pause dark overlay, game over overlay, win overlay)"
+    ],
+    "animationTechniques": [
+      "Cloud drift: position += speed*dt, wrap at left edge",
+      "Terrain ridge parallax: x = (i*step) - (camera.x*speed) % step",
+      "Goal star: pulse radius = Math.sin(Date.now()/150)*8",
+      "Coin spin: ellipse width = 12*|cos(timer*0.5)|",
+      "Player roll: ctx.rotate(x/radius) proportional to distance traveled",
+      "Speed afterimages: ghost circle at offset position with alpha=0.3",
+      "Power-up aura: pulsing stroke ring Math.sin(Date.now()/100)*0.2",
+      "Flying enemy wings: sin(time*10)*0.3+0.7 for flap amplitude",
+      "Checkpoint glow: glowIntensity = (Math.sin(timer)+1)*0.5",
+      "Hazard spikes: triangular shape via ctx.moveTo/lineTo",
+      "Boss halo (Gravity Lord): pulsating ring sin(floatTime*4)*4",
+      "Skyline Tyrant: neon halo sin(floatTime*5)*0.35 + antenna glow pulse"
+    ],
+    "spriteSystem": "Raster PNGs from /public/assets/sprites/processed/. Lazy-loaded via spriteCache Map. drawSprite() returns false on unavailable image, caller falls back to procedural Canvas drawing."
+  },
+  "physicsSystem": {
+    "type": "2D Euler integration (position += velocity * dt)",
+    "gravity": "Constant 1500 px/s^2 downward acceleration applied to player, projectiles (ice only), and grounded boss behaviors",
+    "terminalVelocity": "1200 px/s maximum vertical speed for player and grounded bosses",
+    "friction": {
+      "grounded": "0.85^(dt*60) -- multiplicative friction per frame, normalized to 60fps reference",
+      "air": "0.96^(dt*60) -- very light drag preserving momentum",
+      "overspeedDecay": "0.9 multiplier when speed > moveSpeed and no input held"
+    },
+    "movementForces": {
+      "playerAcceleration": "moveSpeed * 5 * dt (instant force, not gradual buildup)",
+      "playerMaxSpeed": "450 px/s soft cap (can be exceeded by boost pads and springs)",
+      "jumpImpulse": "vy = -780 px/s (instant velocity set)",
+      "doubleJumpImpulse": "vy = -702 px/s (0.9x normal jump)",
+      "springBounce": "vy = -1200 px/s (super bounce)",
+      "boostPad": "vx = +/-800 px/s (absolute velocity set, right or left)"
+    },
+    "projectilePhysics": {
+      "fire": "vx=900*sign(direction), no gravity, linear flight path, lifetime=2.5s",
+      "ice": "vx=650*sign(direction), initial vy=-320 (upward lift), gravity=1000, parabolic arc, lifetime=2.5s"
+    },
+    "bossPhysics": {
+      "groundedBehaviors": "Euler integration with gravity, same tile-based ground detection as player (leftFoot/rightFoot probes)",
+      "floatingBehaviors": "Direct position manipulation (no gravity), sine-wave hover (y = baseY + sin(time*freq)*amplitude), controlled dive/rise velocity"
+    }
+  },
+  "collisionSystem": {
+    "playerVsTiles": {
+      "method": "2-point probe per axis (corners of bounding circle), buffer=5px",
+      "horizontal": "Probe left/right edges at checkX = x + radius*direction. 2 vertical sample points (top/bottom of circle minus buffer). Resolves by pushing to tile edge.",
+      "vertical": "Probe top/bottom at checkY = y + radius*direction + probeDepth(3px). 2 horizontal sample points. Landing (vy>=0): snap to tile top, set grounded=true. Ceiling (vy<0): snap to tile bottom, zero vy.",
+      "semisolidPlatforms": "Only collide when falling (vy>=0) AND previous position was above platform (+5px epsilon). Ignored when jumping up through them.",
+      "cornerSlip": "When hitting wall (horizontal collision) with air above tile AND |vy|<100, nudge up 4px to slip over corner instead of stopping."
+    },
+    "playerVsEnemies": {
+      "method": "AABB vs circle overlap check",
+      "stompCondition": "vy > 0 AND player.y < enemy.y + 10 (player was above enemy)",
+      "stompResult": "Enemy isDead=true, player vy=-400 (bounce), +100 score (+150 for flying/shooting), reset jumps, emit death particles, play sound",
+      "sideHitResult": "Player dies: return 'DEAD'"
+    },
+    "playerVsBoss": {
+      "method": "AABB overlap with previous-frame position check",
+      "stompCondition": "vy > 0 AND prevPlayerBottom (from previous frame's vy*dt) <= boss.y + 4 (was above boss)",
+      "stompResult": "boss.takeDamage(1), player snaps to boss top, vy=-500 bounce, bossStompImmunity=0.4s, +200 score",
+      "sideHitResult": "Player dies: return 'DEAD'",
+      "immunity": "0.4s bossStompImmunity prevents false re-collisions during bounce-off (skyline tyrant rising at 510px/s can catch up)"
+    },
+    "playerVsEnemyProjectiles": {
+      "method": "Circle-circle distance check (player.radius + projectile.radius)",
+      "result": "DEAD on any hit"
+    },
+    "playerVsCollectibles": {
+      "method": "Distance check: dx^2 + dy^2 < 900 (d < 30px from item center)",
+      "result": "Pickup effect based on type (double jump, coin, fire flower, ice flower)"
+    },
+    "playerVsGoal": {
+      "method": "Distance check: (x-goalX)^2 + (y-goalY)^2 < 1600 (d < 40px)",
+      "guard": "Boss must be defeated or absent. Goal only accessible after boss defeat."
+    },
+    "playerVsCheckpoints": {
+      "method": "Distance to checkpoint center < 50px",
+      "result": "Activate checkpoint, emit sparkle particles, play sound, save respawn position"
+    },
+    "playerVsHazards": {
+      "method": "Single point check: level.getTileAt(player.x, player.y).type === 4 => DEAD"
+    },
+    "projectileVsWorld": {
+      "method": "Single tile check at projectile center",
+      "blocking": "Only tile type 1 (solid wall) stops projectiles. Semisolids, springs, boosts are pass-through.",
+      "result": "Projectile disabled, sparkle particles emitted"
+    },
+    "projectileVsEnemies": {
+      "method": "AABB overlap check against all 3 enemy lists (enemies, flyingEnemies, shootingEnemies)",
+      "result": "Enemy killed, projectile disabled, +100 score (tracked via hitEnemy return), death particles, play sound"
+    },
+    "projectileVsBoss": {
+      "method": "AABB overlap check against level.boss",
+      "result": "boss.takeDamage(1), projectile disabled, returns bossDefeated flag if boss HP reaches 0. Plays boss_hit or boss_defeated sound."
+    },
+    "enemyVsWorld": {
+      "wallDetection": "Check tile at enemy edge + 1px in movement direction. If type=1 (solid), reverse direction",
+      "chasmDetection": "Check tile at enemy edge + 1px below (feet). If no tile or tile type=0 (air), reverse direction",
+      "edgeBounce": "Flying enemy reverses at level bounds (x < 0 or x > level.width - width)"
+    }
+  },
+  "levelSystem": {
+    "format": "ASCII string arrays (designed in levelData.js)",
+    "parser": "Level.js constructor parses each string into grid of tile IDs via TILE_MAP",
+    "tileSize": "40 pixels (square tiles)",
+    "maxLevels": 4,
+    "validation": [
+      "Warns on inconsistent row lengths (pads shorter rows to max length)",
+      "Warns on unknown characters (maps to tile type 0 = air)",
+      "Trims trailing empty columns to avoid rendering empty space",
+      "Warns if no start (S) tile found, defaults to (40, 40)",
+      "Warns if no goal (G) tile found, defaults to (width-40, 40)"
+    ],
+    "tileTypes": {"0":"Air","1":"Solid ground (#)","4":"Hazard spikes (^)","10":"Semisolid platform (-)","13":"Spring (M)","14":"Boost right (>)","15":"Boost left (<)","16":"Coin (o)","17":"Fire Flower (F)","18":"Ice Flower (I)"},
+    "entityMarkers": {"2":"Player Start (S)","3":"Goal (G)","8":"Double Jump Powerup (P)","9":"Ground Enemy (E)","19":"Boss (B)","20":"Checkpoint (C)","21":"Flying Enemy (@)","22":"Shooting Enemy (!)"},
+    "culling": "200px margin beyond camera viewport. Entities fully outside are skipped (unless dead or have active projectiles). Shooting enemies with active projectiles always update.",
+    "themeDerivation": "Level visual theme derived from bossType: crusher->hill, mecha->speed, gravity->kaizo, skyline->neon"
+  },
+  "entitySystem": {
+    "classes": [
+      {"name":"Player","shape":"Circle (r=14)","capabilities":["Move","Jump","DoubleJump (powerup)","Shoot Fire (FireFlower)","Shoot Ice (IceFlower)","Stomp enemies","Damage bosses","Collect items","Activate checkpoints"]},
+      {"name":"Enemy","shape":"AABB (40x40)","behavior":"Ground patrol: vx=80, turns at walls and chasms. Squish death (0.5s)."},
+      {"name":"FlyingEnemy","shape":"AABB (32x24)","behavior":"Sinusoidal vertical (amp=60, freq=2Hz) + horizontal drift (vx=60). Edge bounce. Can be boss-add."},
+      {"name":"ShootingEnemy","shape":"AABB (40x40) stationary","behavior":"Turret: detects player within 300px, shoots EnemyProjectile (vx=200, r=6, life=3s) every 2.5s."},
+      {"name":"Projectile","shape":"Circle (r=8)","types":"Fire (linear vx=900) / Ice (parabolic arc vx=650, vy=-320, gravity=1000). Returns structured result per update."},
+      {"name":"EnemyProjectile","shape":"Circle (r=6)","behavior":"Slow horizontal (vx=200), 3s life, destroyed by walls. Defined as inner class in ShootingEnemy.js."},
+      {"name":"Boss","shape":"AABB (varies per type)","types":[
+        "Crusher: 80x80, hp=3, jumping+groundSlam, 4s cooldown",
+        "Mecha-Marble: 64x64, hp=4, horizontal dashing (520px/s), 2.5s cooldown",
+        "Gravity Lord: 72x72, hp=5, floating hover (amp=40) + dive (550px/s), 3s cooldown",
+        "Skyline Tyrant: 76x84, hp=5, 3-phase: Phase1(>60%hp) dive, Phase2(30-60%) summon drones, Phase3(<30%) dash sweeps"
+      ]},
+      {"name":"Collectible","shape":"Various drawn","types":"P=DoubleJump orb (purple), C=Coin (gold spinning), FireFlower (flame bud), IceFlower (blue crystal). Sin-wave floating."},
+      {"name":"Checkpoint","shape":"AABB (40x40)","states":"Idle (blue flag, pulsing glow) / Activated (golden flag, check mark). Proximity activation <50px."},
+      {"name":"Particle","shape":"Circle (variable r)","types":"dust (white, upward), sparkle (gold, radial), boost (cyan, trail), explosion/enemy_death (crimson), confetti (random RGB). Life decay."}
+    ],
+    "lifecycle": "All entities instantiated by Level.js during grid parsing. Updated per-frame by Level.update() (with culling). Player updated by Game.updateGameplay() separately. Entities draw themselves via entity.draw(ctx, camera)."
+  },
+  "inputHandling": {
+    "class": "Input",
+    "method": "Edge-triggered consume pattern + continuous key state",
+    "devices": ["Keyboard only -- no gamepad or touch support"],
+    "keyMappings": {
+      "left": "A/a/ArrowLeft (continuous)",
+      "right": "D/d/ArrowRight (continuous)",
+      "jump": "Space/W/w/ArrowUp (edge-triggered via consumeJumpPress)",
+      "fire": "F/f (edge-triggered via consumeFirePress)",
+      "pause": "P/p/Escape (edge-triggered via consumePausePress)",
+      "menu": "M/m (edge-triggered via consumeMenuPress)",
+      "mute": "N/n (toggled directly in Game.js, not through Input class)"
+    },
+    "editableGuard": "isEditableTarget() checks focused element -- suppresses game input when typing in name field (INPUT/TEXTAREA/SELECT/contentEditable)"
+  },
+  "cameraHandling": {
+    "class": "Camera",
+    "type": "Smooth-follow 2D camera with lag (lerp factor=0.1)",
+    "targetOffset": "Player at 30% from left (x - width*0.3), 60% from top (y - height*0.6)",
+    "clamping": "X clamped to [0, levelWidth - canvasWidth], Y clamped to [0, levelHeight - canvasHeight]",
+    "initialization": "Camera position reset to (0,0) on level load"
+  },
+  "backgroundHandling": {
+    "class": "Background",
+    "modes": {
+      "raster": "PNG images from /public/assets/backgrounds/ with slow parallax (0.045x factor). Tiled horizontally. Dark gradient overlay applied.",
+      "procedural": "Linear gradient sky (top/bottom colors per theme). 10 drifting clouds with parallax (0.2x factor). 3-layer parallax terrain ridges (speed: 0.05/0.1/0.16). Level-specific signature decorations (speed lines, floating platforms, skyscrapers)."
+    },
+    "themes": "4 visual themes: hill (green), speed (purple/blue cyber), kaizo (muted green/grey industrial), neon (dark magenta/cyan cyberpunk)",
+    "clouds": "10 clouds with random x, y, speed (5-15 px/s), size (0.5-1.0). Wraps to right edge when moving past left edge."
+  },
+  "codeQualityObservations": {
+    "strengths": [
+      "Clean ES Module architecture with clear separation of concerns across 27 source files",
+      "Constants centralized in constants.js -- no magic numbers found in codebase",
+      "Strong use of design patterns: Singleton (audio, spriteCache), Facade (Game), State Machine (Game/Boss), Strategy (Boss AI), Object Pool (Particles), Observer/Consumer (Input), Data-Driven Design (levels, boss configs, themes)",
+      "Comprehensive collision system with corner slip, semisolid platform pass-through, boss stomp immunity window (0.4s)",
+      "Graceful fallback patterns: raster sprites -> procedural Canvas drawing, localStorage -> no-op, Image guard in test environment",
+      "Well-structured game state machine with clear transitions and input gating (1.5s delay on game over/win screen)",
+      "Viewport culling system for entity updates (200px margin, conditional logic for projectile-active/dead entities)",
+      "Test suite covers: game logic (death/respawn/boss defeat/transitions), DOM bridge, HUD rendering, overlay text, theme mapping",
+      "Responsive canvas sizing via CSS aspect-ratio and min() -- no JavaScript resize handling needed",
+      "dt-capped game loop (50ms max) prevents physics explosion during frame drops",
+      "Procedural audio synthesis via Web Audio API -- zero external audio asset dependencies",
+      "Comprehensive boss system: 4 unique types with 3-phase progression for final boss, drone summoning, diverse attack patterns",
+      "Configurable StorageManager with dependency injection for testability (FakeStorage)",
+      "Input handling guards against game key capture during text input (name field)",
+      "Player.update() returns structured status codes ('DEAD'/'WIN'/'BOSS_DEFEATED') for clean game flow control",
+      "Projectile.update() returns structured {hitEnemy, bossDefeated} for accurate score tracking",
+      "Level grid validation: row length consistency, unknown character detection, sensible defaults for missing start/goal tiles",
+      "Corner slip on wall collision (4px nudge) enhances platformer feel -- quality-of-life feature"
+    ],
+    "areasForImprovement": [
+      "No teardown/unsubscribe logic for global event listeners (keydown/keyup on window, mousedown on window) -- potential memory leak if Game were to be destroyed and recreated",
+      "window.onload overwrite in main.js -- fragile if additional scripts need the load event",
+      "Audio singleton imported directly by multiple entity files (Player, Projectile, Checkpoint) -- tight coupling to audio module, harder to mock",
+      "Level.js has hard imports of all entity classes -- adding new entity types requires modifying Level.js in multiple places (import, parseEntities, update loop, draw)",
+      "No entity base class or interface -- entities have inconsistent method signatures (e.g., Enemy.update(dt, level) vs ShootingEnemy.update(dt, level, player, particles))",
+      "Player.update() at 357 lines could benefit from decomposition (collision vs interactions vs shooting as separate methods)",
+      "Collision detection is monolithic (single handleCollisions method in Player) -- hard to test individual collision cases",
+      "No spatial partitioning (grid/spatial hash) for collision detection -- all entities checked linearly, which is fine at current scale but would not scale to hundreds of entities",
+      "Camera lerp factor (0.1) is hardcoded -- not configurable per level theme",
+      "GameView accesses DOM directly by element ID -- tight coupling to HTML structure",
+      "No asset preloading system -- images loaded lazily on first draw call, may cause first-frame flicker",
+      "Test coverage limited to game logic, view bridge, HUD, overlays, themes -- no tests for entity behaviors, collision resolution, physics accuracy",
+      "dt-based physics uses power function friction (Math.pow(friction, dt*60)) -- assumes 60fps reference frame, could behave differently at very different frame rates",
+      "Particle pool eviction (FIFO shift) could lose high-importance particles (confetti on boss defeat) when pool is saturated with low-importance particles (dust)",
+      "Boss.js at 482 lines is the largest file -- draw() method at ~140 lines and tyrant update at ~80 lines could be extracted",
+      "No error boundaries or global error handling -- uncaught exceptions in update/draw would stop the game loop"
+    ],
+    "metrics": {
+      "totalSourceFiles": 27,
+      "totalTestFiles": 6,
+      "estimatedTotalLOC": "~2,700 lines (source files only)",
+      "largestFile": "src/entities/Boss.js (482 lines)",
+      "largestCoreFile": "src/core/Game.js (338 lines)",
+      "smallestSourceFile": "src/main.js (7 lines)",
+      "testCases": "~18 test cases across 5 test suites",
+      "entityFiles": 9,
+      "coreFiles": 11,
+      "levelFiles": 2,
+      "utilityFiles": 2,
+      "averageFileSize": "~100 lines",
+      "noCircularDependencies": true
+    }
+  }
+}

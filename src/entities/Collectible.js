@@ -1,11 +1,13 @@
 import { TILE_SIZE, COLORS } from '../utils/constants.js';
+import { Entity } from './Entity.js';
 
-export class Collectible {
+export class Collectible extends Entity {
     constructor(x, y, type) {
-        this.x = x; this.y = y; this.type = type; // 'P', 'C', 'FireFlower', 'IceFlower'
+        super(x, y, 0, 0);
+        this.type = type; // 'P', 'C', 'FireFlower', 'IceFlower'
         this.collected = false; this.timer = 0;
     }
-    update(dt) { this.timer += dt * 5; }
+    update(dt, _ctx) { this.timer += dt * 5; }
     draw(ctx, camera) {
         if (this.collected) return;
         const sx = this.x - camera.x + TILE_SIZE / 2;

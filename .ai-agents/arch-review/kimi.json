@@ -1,0 +1,139 @@
+{
+  "agent": "kimi-k2-7",
+  "analysis_id": "arch-review",
+  "task": "Análisis de implementación de Marble Rush",
+  "summary": "Marble Rush tiene una arquitectura modular razonable (Facade en Game, State Machine, Strategy en jefes, Object Pool de partículas), pero a nivel de implementación acumula deuda técnica crítica: métodos monolíticos en Player y Boss, acoplamiento al Audio singleton, imports de entidades hardcodeados en Level.js, colisión no descomponible en métodos gigantes, ausencia de particionamiento espacial, carga perezosa de sprites sin precarga, eviction FIFO ciego en el pool de partículas y ningún boundary de errores. La refactorización propuesta prioriza extraer subsistemas testeables (física, colisión, interacciones, render), introducir una clase base Entity con registro de entidades, inyectar dependencias (audio/partículas), agregar una SpatialGrid opcional, precargar assets, hacer el pool de partículas consciente de prioridad y envolver el game loop en try/catch con teardown limpio.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "claim": "Player.update, handleCollisions y checkInteractions son métodos monolíticos que mezclan física, controles, disparos, resolución de tiles, interacciones con enemigos/jefes/coleccionables y lógica de victoria.",
+      "evidence": [
+        "explore.json:91 describe Player.js con 357 líneas y múltiples responsabilidades (física, movimiento, salto, disparo, colisión).",
+        "Player.js:23-79 contiene toda la física, salto, disparo y llamados a audio/partículas dentro de update().",
+        "Player.js:104-187 implementa handleCollisions() mezclando tiles sólidos, semisólidos, resortes, boost pads y corner-slip en un solo método.",
+        "Player.js:189-318 contiene checkInteractions() con colisiones AABB contra enemigos terrestres, voladores, torretas, proyectiles enemigos, jefe, coleccionables, meta y checkpoints."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "claim": "Boss.js es el archivo más grande (482 líneas); su draw() tiene ~140 líneas y updateTyrant() ~80 líneas, lo que dificulta testing y mantenimiento.",
+      "evidence": [
+        "explore.json:99 señala Boss.js con 482 líneas y cuatro tipos de jefe.",
+        "explore.json:408 menciona explícitamente que draw() (~140 líneas) y el tyrant update (~80 líneas) deberían extraerse.",
+        "Boss.js:221-302 contiene toda la lógica de fases de Skyline Tyrant mezclada con spawn de drones y transiciones de estados.",
+        "Boss.js:322-462 contiene el renderizado procedural de los cuatro tipos con ramas condicionales extensas."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "claim": "El Audio singleton se importa directamente desde Player, Projectile y Checkpoint, generando alto acoplamiento y dificultando mocks en tests.",
+      "evidence": [
+        "explore.json:132 lista Audio.js como nodo altamente conectado.",
+        "explore.json:139 documenta el patrón Singleton de audio y el impacto: 'All entities import audio directly'.",
+        "explore.json:396 señala como área de mejora el acoplamiento del Audio singleton.",
+        "Player.js:3 importa { audio } desde '../core/Audio.js'; lo usa en líneas 50, 55, 89, 173, 178, etc."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "claim": "Level.js importa y construye entidades de forma hardcodeada; agregar un nuevo tipo de entidad requiere modificar imports, parseEntities, update y draw.",
+      "evidence": [
+        "explore.json:116 muestra que Level.js importa Enemy, FlyingEnemy, ShootingEnemy, Collectible, Boss y Checkpoint directamente.",
+        "explore.json:397 indica que 'adding new entity types requires modifying Level.js in multiple places'.",
+        "Level.js:1-7 contiene seis imports fijos de entidades.",
+        "Level.js:86-102 crea instancias con ramas if/else para cada carácter ASCII."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "claim": "No existe una clase base Entity; las firmas de update son inconsistentes (Enemy.update(dt, level) vs ShootingEnemy.update(dt, level, player, particles)).",
+      "evidence": [
+        "explore.json:398 menciona la falta de entity base class o interface.",
+        "Level.js:123-126 llama a update con distintos argumentos según la lista: enemies, flyingEnemies y shootingEnemies reciben parámetros diferentes.",
+        "Boss.js:77 define update(dt, level, player, particles), mientras Enemy.js probablemente solo usa dt y level."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "claim": "Las colisiones entidad-entidad se resuelven con bucles lineales O(N) y no hay spatial partitioning; escalar a decenas/centenas de entidades degradaría el rendimiento.",
+      "evidence": [
+        "explore.json:401 indica ausencia de spatial partitioning (grid/spatial hash).",
+        "Player.js:194-205, 248-283 recorren linearmente level.enemies, level.flyingEnemies, level.shootingEnemies y level.collectibles.",
+        "Projectile.js (según explore.json:292) verifica proyectiles contra 'all 3 enemy lists' linealmente."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "claim": "No hay precarga de assets; spriteAssets.js carga imágenes perezosamente en el primer draw, lo que puede provocar parpadeo y no existe señal de 'listo'.",
+      "evidence": [
+        "explore.json:404 señala 'No asset preloading system -- images loaded lazily on first draw call'.",
+        "spriteAssets.js:5-13 crea new Image() y asigna src sin esperar onload.",
+        "drawSprite() retorna false mientras la imagen no esté completa, forzando fallback procedural."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "claim": "El eviction del pool de partículas es FIFO ciego, por lo que partículas de baja importancia (dust) pueden desalojar efectos críticos (confetti de jefe derrotado).",
+      "evidence": [
+        "explore.json:407 indica 'Particle pool eviction (FIFO shift) could lose high-importance particles'.",
+        "Particle.js:46-54 usa this.particles.shift() sin considerar tipo ni prioridad cuando se alcanza MAX_PARTICLES."
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "F9",
+      "severity": "high",
+      "claim": "No hay error boundaries ni teardown de listeners; una excepción en update/draw detiene el loop y los eventos de window quedan registrados si Game se destruye.",
+      "evidence": [
+        "explore.json:394 advierte 'No teardown/unsubscribe logic for global event listeners'.",
+        "explore.json:409 señala 'No error boundaries or global error handling'.",
+        "Game.js:135-146 no contiene try/catch en loop().",
+        "Input.js:6-34 y Game.js:52-82 registran listeners en window sin mecanismo de eliminación."
+      ],
+      "confidence": "high"
+    }
+  ],
+  "recommendations": [
+    "R1 - Descomponer Player en subsistemas testeables. Crear src/entities/player/PlayerPhysics.js, PlayerCollider.js, PlayerInteractor.js y PlayerRenderer.js. Player.update() solo orquesta. PSEUDOCODIGO:\nclass Player {\n  update(dt, input, level) {\n    this.physics.update(dt, input);\n    this.collider.resolve(level, dt);\n    this.projectiles.update(dt, level);\n    return this.interactor.check(level, dt);\n  }\n}\nclass PlayerCollider {\n  resolveHorizontal(player, level, dt) { /* solo probe x + snap a tile */ }\n  resolveVertical(player, level, dt) { /* solo probe y + grounded + semisolid */ }\n  applySpecialTile(player, tile, level) { /* spring / boost */ }\n}\nclass PlayerInteractor {\n  check(level, dt) {\n    const status = this.checkHazards(level);\n    if (status) return status;\n    return this.checkEnemies(level, dt) || this.checkCollectibles(level) || this.checkGoal(level);\n  }\n}\nCOMPATIBILIDAD: mantener firma pública Player.update(dt,input,level) y los strings de retorno 'DEAD'/'WIN'/'BOSS_DEFEATED'. Mover audio/partículas a dependencias inyectadas con NullAudio por defecto.",
+    "R2 - Extraer estrategias de jefe y renderizador. Crear src/entities/bosses/BossBehavior.js (clase base), JumpingBehavior.js, DashingBehavior.js, FloatingBehavior.js, TyrantBehavior.js, y BossRenderer.js. PSEUDOCODIGO:\nclass Boss extends Entity {\n  constructor(x, y, type='crusher') {\n    super(x,y);\n    this.behavior = createBehavior(type, this.cfg);\n    this.renderer = new BossRenderer(type);\n  }\n  update(dt, level, player, particles) {\n    if (this.state === 'DEAD') { this.deathTimer += dt; return; }\n    this.behavior.update(dt, level, player, particles);\n    this.clampToArena(level);\n  }\n  draw(ctx, camera) { this.renderer.draw(ctx, camera, this); }\n}\nclass TyrantBehavior extends BossBehavior {\n  update(dt, level, player, particles) {\n    const phase = this.phaseFromHp();\n    this.updateIdleOrAttack(dt, level, player, particles, phase);\n  }\n}\nCOMPATIBILIDAD: conservar el diccionario BOSS_CONFIGS y el constructor Boss(x,y,type). El resto del juego no necesita cambiar.",
+    "R3 - Desacoplar Audio mediante inyección y/o EventBus. Inyectar una interfaz de audio en cada entidad que lo use; Game pasa el singleton real, los tests pasan un NullAudio. PSEUDOCODIGO:\nclass NullAudio { play() {} toggle() { return false; } resume() {} stopMusic() {} }\nclass Player {\n  constructor(x, y, particles, audio = null) {\n    this.audio = audio || globalAudio; // fallback legacy\n  }\n  tryShoot() {\n    ... this.audio.play('shoot');\n  }\n}\n// En Game.js\nthis.player = new Player(startX, startY, this.particles, audio);\n// Alternativa: EventBus\nclass EventBus { on(ev,fn){} off(ev,fn){} emit(ev,data){} }\naudio.on('play-sfx', (sound)=>audio.play(sound));\n// Entidades solo hacen eventBus.emit('play-sfx', 'jump');\nCOMPATIBILIDAD: los constructores actuales pueden aceptar audio como parámetro opcional; si no se pasa, se usa el singleton exportado, sin romper llamadas existentes.",
+    "R4 - Reemplazar imports hardcodeados de Level.js por un EntityRegistry. Crear src/entities/EntityRegistry.js que mapea carácter ASCII a factory. PSEUDOCODIGO:\nexport const defaultEntityRegistry = {\n  'E': (x,y,deps) => new Enemy(x,y),\n  '@': (x,y,deps) => new FlyingEnemy(x,y),\n  '!': (x,y,deps) => new ShootingEnemy(x,y, deps.audio),\n  'B': (x,y,deps) => new Boss(x,y, deps.bossType),\n  'P': (x,y,deps) => new Collectible(x,y,'P'),\n  ...\n};\nclass Level {\n  constructor(levelConfig, registry = defaultEntityRegistry, deps = {}) {\n    this.registry = registry;\n    this.deps = deps;\n    this.entities = []; // array unificado de Entity\n    this.parseEntities();\n  }\n  parseEntities() {\n    for each cell:\n      const factory = this.registry[char];\n      if (factory) this.entities.push(factory(x,y,this.deps));\n  }\n}\nCOMPATIBILIDAD: Level sigue ofreciendo getters derivados (get enemies() { return this.entities.filter(e => e instanceof Enemy); }) para que Player.js y Game.js no fallen inmediatamente. A mediano plazo migrar a queries de SpatialGrid.",
+    "R5 - Agregar SpatialGrid opcional para colisiones entidad-entidad. Crear src/utils/SpatialGrid.js con celdas configurables (ej. 128px). PSEUDOCODIGO:\nclass SpatialGrid {\n  constructor(width, height, cellSize = 128) { ... }\n  clear() { this.cells.clear(); }\n  insert(entity) {\n    const ids = this.cellsFor(entity.x, entity.y, entity.width, entity.height);\n    ids.forEach(id => (this.cells.get(id) || []).push(entity));\n  }\n  queryRange(x,y,w,h) { /* devuelve Set de entidades en celdas tocadas */ }\n  queryCircle(x,y,r) { const s=r*2; return this.queryRange(x-r,y-r,s,s); }\n}\n// Uso en PlayerInteractor\nconst nearby = level.spatialGrid.queryCircle(this.x, this.y, this.radius + maxEnemyHalfSize);\nfor (const enemy of nearby) {\n  if (enemy instanceof Enemy && collides(...)) ...\n}\nCOMPATIBILIDAD: si level.spatialGrid no existe, PlayerInteractor cae al bucle lineal actual. La grid se construye en Level.update cada frame a partir de las listas actuales.",
+    "R6 - Implementar precarga de assets con pantalla de carga. Crear src/utils/AssetLoader.js y modificar main.js para no iniciar Game hasta que los sprites estén listos. PSEUDOCODIGO:\nexport async function preloadSprites(spriteMap) {\n  const entries = Object.entries(spriteMap);\n  const results = await Promise.all(entries.map(([key,src]) => new Promise((resolve,reject)=>{\n    const img = new Image();\n    img.onload = () => resolve({key, img});\n    img.onerror = () => reject(new Error('No se pudo cargar '+src));\n    img.src = src;\n  })));\n  return new Map(results.map(r => [r.key, r.img]));\n}\n// main.js\npreloadSprites(SPRITE_IMAGES).then(cache => {\n  seedSpriteCache(cache);\n  window.onload = () => new Game(document.getElementById('gameCanvas'));\n});\nCOMPATIBILIDAD: spriteAssets.js conserva getSprite() y drawSprite(); seedSpriteCache precarga el Map, pero si una imagen falta sigue cargándose lazy y usando fallback procedural.",
+    "R7 - Hacer el pool de partículas consciente de prioridad. Crear src/entities/Particle.js con priority por tipo y lógica de reemplazo que conserve partículas importantes. PSEUDOCODIGO:\nconst PRIORITY = { dust:0, boost:1, sparkle:2, enemy_death:3, explosion:4, confetti:5 };\nemit(x,y,type,count=5) {\n  for (let i=0; i<count; i++) {\n    if (this.particles.length >= MAX_PARTICLES) {\n      const victim = this.findLowestPriorityOldest();\n      if (victim && PRIORITY[type] > PRIORITY[victim.type]) {\n        this.particles.splice(this.particles.indexOf(victim),1);\n      } else {\n        continue; // no hay espacio, omitir partícula menos importante\n      }\n    }\n    this.particles.push(this.pool.acquire(x,y,type));\n  }\n}\nfindLowestPriorityOldest() {\n  return this.particles.reduce((best,p)=>{\n    if (!best) return p;\n    if (PRIORITY[p.type] < PRIORITY[best.type]) return p;\n    if (PRIORITY[p.type] === PRIORITY[best.type] && p.life < best.life) return p;\n    return best;\n  }, null);\n}\nCOMPATIBILIDAD: la API emit(x,y,type,count) permanece igual. MAX_PARTICLES y Particle constructor no cambian.",
+    "R8 - Agregar error boundaries y teardown limpio. Envolver el loop en try/catch y exponer destroy() en Game e Input. PSEUDOCODIGO:\nloop(t) {\n  try {\n    const dt = Math.min((t - this.lastTime)/1000, 0.05);\n    this.lastTime = t;\n    this.ctx.clearRect(0,0,this.width,this.height);\n    if (this.state === 'MENU') this.runMenuFrame();\n    else if (this.state === 'PLAY') this.runPlayFrame(dt);\n    ...\n  } catch (err) {\n    console.error('[Game] fatal error:', err);\n    this.showErrorOverlay(err);\n    // detener updates pero seguir pintando overlay\n    return;\n  }\n  this.rafId = requestAnimationFrame(this.loop);\n}\ndestroy() {\n  if (this.rafId) cancelAnimationFrame(this.rafId);\n  window.removeEventListener('mousedown', this._mouseDownHandler);\n  window.removeEventListener('keydown', this._resumeHandler);\n  window.removeEventListener('keydown', this._muteHandler);\n  this.input.destroy();\n}\nclass Input {\n  constructor() { ... guardar handlers en this._boundKeyDown/_boundKeyUp ... }\n  destroy() {\n    window.removeEventListener('keydown', this._boundKeyDown);\n    window.removeEventListener('keyup', this._boundKeyUp);\n  }\n}\nCOMPATIBILIDAD: si no se llama destroy(), el juego funciona como antes. El loop ahora no se cuelga infinitamente ante un error.",
+    "R9 - Introducir clase base Entity y Command pattern para input. Crear src/entities/Entity.js con interfaz común y usarlo en el registro. PSEUDOCODIGO:\nexport class Entity {\n  constructor(x,y,width=0,height=0) { this.x=x; this.y=y; this.width=width; this.height=height; this.active=true; }\n  update(dt, level, player, particles) {}\n  draw(ctx, camera) {}\n}\nexport class Enemy extends Entity { ... }\n// Command pattern\nclass JumpCommand { execute(player, dt) { player.jump(); } }\nclass FireCommand { execute(player, dt) { player.tryShoot(); } }\nclass Input {\n  consumeCommands() {\n    const cmds=[];\n    if (this.consumeJumpPress()) cmds.push(new JumpCommand());\n    if (this.consumeFirePress()) cmds.push(new FireCommand());\n    return cmds;\n  }\n}\n// En Player\nhandleCommands(commands, dt) { for (const cmd of commands) cmd.execute(this, dt); }\nCOMPATIBILIDAD: Entity es opt-in; las entidades actuales pueden extender Entity sin cambiar sus firmas públicas. Input conserva keys para controles continuos y agrega consumeCommands() para eventos de borde.",
+    "R10 - Estrategia de testing incremental. (1) Extraer funciones puras de colisión y física a src/physics/collision.js y src/physics/movement.js; testear con JSDOM + Vitest. (2) Proveer NullAudio, NullParticles y FakeInput en src/__tests__/doubles/. (3) Testear cada BossBehavior por separado con un level y player stub. (4) Testear SpatialGrid con entidades mock. (5) Testear ParticleSystem con prioridad forzando MAX_PARTICLES. (6) Testear AssetLoader con un fake Image global. PSEUDOCODIGO DE TEST:\nimport { PlayerCollider } from '../entities/player/PlayerCollider.js';\nimport { NullAudio } from '../test-doubles/NullAudio.js';\ntest('semisolid platform only collides when falling', () => {\n  const player = { x:100, y:100, radius:14, vy:200 };\n  const level = { getTileAt: () => ({ type:10, x:80, y:110 }) };\n  const collider = new PlayerCollider(new NullAudio());\n  collider.resolveVertical(player, level, 1/60);\n  expect(player.isGrounded).toBe(true);\n});\nCOMPATIBILIDAD: los tests no requieren canvas real; se mantiene setup.js existente."
+  ],
+  "risks": [
+    "La refactorización de PlayerCollider puede alterar la física actual si los probes o la resolución de semisólidos se reordenan; requiere tests de regresión contra los niveles existentes.",
+    "Extraer BossBehavior implica mover mucho estado compartido (flashTimer, attackCooldown, state); un error en la delegación puede romper las transiciones de fase de Skyline Tyrant.",
+    "Cambiar Level.js a EntityRegistry y array unificado romperá temporalmente los getters de Player.js si no se mantienen listas derivadas o no se migran las colisiones a SpatialGrid.",
+    "Inyectar audio/partículas añade parámetros a constructores; cualquier entidad creada fuera de Game (por ejemplo tests antiguos) debe pasar mocks o aceptar defaults.",
+    "SpatialGrid introduce overhead de reconstrucción por frame; para los niveles actuales (~decenas de entidades) el costo es despreciable, pero debe ser opt-in hasta validar rendimiento.",
+    "Precargar assets añade latencia antes del primer frame; en conexiones lentas se debe mostrar feedback de carga y manejar errores."
+  ],
+  "open_questions": [
+    "¿Se prefiere adoptar un ECS completo (entidades + componentes + sistemas) o bastará con una clase base Entity + subsistemas?",
+    "¿Audio debe inyectarse como servicio o desacoplarse totalmente a través de un EventBus global?",
+    "¿Se planea escalar a muchos enemigos por nivel (justificando SpatialGrid) o la escala actual justifica solo limpiar el código?",
+    "¿El juego necesita soporte para gamepad/touch? De ser así, el Command pattern se vuelve crítico.",
+    "¿Se desea conservar el fallback procedural de sprites a largo plazo o migrar completamente a assets precargados?"
+  ],
+  "confidence": "high"
+}

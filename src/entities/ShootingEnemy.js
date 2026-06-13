@@ -1,5 +1,7 @@
 import { TILE_SIZE } from '../utils/constants.js';
 import { drawSprite } from '../utils/spriteAssets.js';
+import { audio as defaultAudio } from '../core/Audio.js';
+import { Entity } from './Entity.js';
 
 export class EnemyProjectile {
     constructor(x, y, direction) {
@@ -13,7 +15,8 @@ export class EnemyProjectile {
         this.life = 3; // 3 seconds lifetime
     }
 
-    update(dt, level) {
+    update(dt, ctx) {
+        const { level } = ctx;
         if (!this.active) return;
 
         this.life -= dt;
@@ -56,12 +59,10 @@ export class EnemyProjectile {
     }
 }
 
-export class ShootingEnemy {
-    constructor(x, y) {
-        this.x = x;
-        this.y = y;
-        this.width = TILE_SIZE;
-        this.height = TILE_SIZE;
+export class ShootingEnemy extends Entity {
+    constructor(x, y, audioParam = null) {
+        super(x, y, TILE_SIZE, TILE_SIZE);
+        this.audio = audioParam || defaultAudio;
 
         this.shootCooldown = 0;
         this.shootInterval = 2.5; // Seconds between shots
@@ -72,7 +73,8 @@ export class ShootingEnemy {
         this.squishTimer = 0;
     }
 
-    update(dt, level, player, particles) {
+    update(dt, ctx) {
+        const { level, player, particles } = ctx;
         if (this.isDead) {
             this.squishTimer += dt;
             this.projectiles = []; // Clear any in-flight shots so they can't kill after death
@@ -97,7 +99,7 @@ export class ShootingEnemy {
         }
 
         // Update projectiles
-        this.projectiles.forEach(p => p.update(dt, level));
+        this.projectiles.forEach(p => p.update(dt, { level }));
         this.projectiles = this.projectiles.filter(p => p.active);
     }
 
