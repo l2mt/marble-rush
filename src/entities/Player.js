@@ -16,11 +16,13 @@ export class Player {
         this.power = null; // 'fire' | 'ice'
         this.shotCooldown = 0;
         this.facing = 1;
+        this.bossStompImmunity = 0;
     }
     setSkin(skin) { this.skin = skin; }
 
     update(dt, input, level) {
         this.shotCooldown = Math.max(0, this.shotCooldown - dt);
+        this.bossStompImmunity = Math.max(0, this.bossStompImmunity - dt);
 
         // Physics controls
         if (input.keys.left) { this.vx -= this.moveSpeed * 5 * dt; this.facing = -1; }
@@ -203,7 +205,7 @@ export class Player {
         }
 
         // Boss collision
-        if (level.boss && level.boss.state !== 'DEAD') {
+        if (this.bossStompImmunity <= 0 && level.boss && level.boss.state !== 'DEAD') {
             const boss = level.boss;
             // Check AABB collision
             if (this.x + this.radius > boss.x && this.x - this.radius < boss.x + boss.width &&
@@ -221,6 +223,12 @@ export class Player {
                     const defeated = boss.takeDamage(1, this.particles);
                     this.y = boss.y - this.radius; // Snap to boss top to avoid re-collision
                     this.vy = -500; // Bounce off higher
+                    // Brief invulnerability to boss contact: bosses that move up
+                    // (Skyline Tyrant / Gravity Lord RISING at ~510 px/s) can catch
+                    // up to the player on the next frame and re-trigger the AABB
+                    // while vy is still negative, which would mis-classify the
+                    // re-entry as DEAD. 0.4s covers the apex (~0.333s) plus margin.
+                    this.bossStompImmunity = 0.4;
                     this.score += 200; // Bonus points for hitting boss
                     this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
                     audio.play(defeated ? 'boss_defeated' : 'boss_hit');
