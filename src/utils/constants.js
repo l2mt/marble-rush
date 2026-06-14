@@ -111,7 +111,37 @@ export const SPRITE_IMAGES = {
     bossCrusher: '/assets/sprites/processed/boss-crusher.png',
     bossMecha: '/assets/sprites/processed/boss-mecha.png',
     bossGravity: '/assets/sprites/processed/boss-gravity.png',
-    bossSkyline: '/assets/sprites/processed/boss-skyline.png'
+    bossSkyline: '/assets/sprites/processed/boss-skyline.png',
+    playerChirisAtlas: '/assets/sprites/processed/player-chiris-atlas-128.png',
+    playerChirisMenu: '/assets/sprites/processed/player-chiris-menu.png'
+};
+
+export const PLAYER_SPRITE_ANIMATIONS = {
+    chiris: {
+        spriteKey: 'playerChirisAtlas',
+        previewSpriteKey: 'playerChirisMenu',
+        frameWidth: 128,
+        frameHeight: 128,
+        drawWidth: 74,
+        drawHeight: 88,
+        anchorX: 0.5,
+        anchorY: 0.98,
+        walkSpeed: 45,
+        runSpeed: 360,
+        skidSpeed: 240,
+        shootDuration: 0.22,
+        animations: {
+            idle: { row: 0, frames: 4, fps: 5, loop: true },
+            walk: { row: 1, frames: 6, fps: 10, loop: true },
+            run: { row: 2, frames: 8, fps: 16, loop: true },
+            jump: { row: 3, frames: 3, fps: 10, loop: false },
+            fall: { row: 4, frames: 3, fps: 8, loop: true },
+            skid: { row: 5, frames: 4, fps: 12, loop: true },
+            shoot: { row: 6, frames: 6, fps: 18, loop: false },
+            death: { row: 7, frames: 6, fps: 10, loop: false },
+            victory: { row: 8, frames: 6, fps: 8, loop: true }
+        }
+    }
 };
 
 export const UI_COLORS = {
@@ -150,7 +180,12 @@ export const TILE_MAP = {
 export const SKINS = {
     RED: { name: 'Magma', stops: [{ p: 0, c: '#ff9a9e' }, { p: 1, c: '#fecfef' }] },
     BLUE: { name: 'Sonic Blue', stops: [{ p: 0, c: '#2980b9' }, { p: 1, c: '#6dd5fa' }] }, // Sonic reference
-    GOLD: { name: 'Golden Mario', stops: [{ p: 0, c: '#FDC830' }, { p: 1, c: '#F37335' }] } // Mario reference
+    GOLD: { name: 'Golden Mario', stops: [{ p: 0, c: '#FDC830' }, { p: 1, c: '#F37335' }] }, // Mario reference
+    CHIRIS: {
+        name: 'Chiris',
+        stops: [{ p: 0, c: '#0B5EC7' }, { p: 1, c: '#3DA2FF' }],
+        sprite: PLAYER_SPRITE_ANIMATIONS.chiris
+    }
 };
 
 export const PROJECTILE = {

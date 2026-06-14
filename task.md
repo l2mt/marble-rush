@@ -47,3 +47,12 @@
         - [ ] Sprite preload with loading screen (T3.8) <!-- id: 733 -->
         - [ ] Framerate-independent friction (T3.9) <!-- id: 734 -->
         - [ ] SpatialGrid (optional, T3.10) <!-- id: 735 -->
+
+- [x] **Phase 8: Chiris Player Character Assets** <!-- id: 80 -->
+    - [x] Copy original Chiris reference into raw sprite assets <!-- id: 81 -->
+    - [x] Generate Chiris animation atlas with idle, walk, run, jump, fall, skid, shoot, death, and victory rows <!-- id: 82 -->
+    - [x] Process generated atlas into transparent runtime assets and menu preview images <!-- id: 83 -->
+    - [x] Register Chiris sprites and animation metadata in constants <!-- id: 84 -->
+    - [x] Add Chiris as a selectable menu character <!-- id: 85 -->
+    - [x] Render Chiris with state-based animation during gameplay while preserving existing circular physics <!-- id: 86 -->
+    - [x] Verify Chiris selection, movement, jump, console stability, and frame cadence in browser automation <!-- id: 87 -->

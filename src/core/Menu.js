@@ -1,4 +1,5 @@
-import { SKINS, COLORS } from '../utils/constants.js';
+import { SKINS, COLORS, UI_COLORS } from '../utils/constants.js';
+import { drawSprite } from '../utils/spriteAssets.js';
 
 function stripLevelPrefix(name) {
     return String(name || '').replace(/^\s*\d+\.\s*/, '');
@@ -9,9 +10,10 @@ export class Menu {
         this.width = width; this.height = height; this.onStart = onStart;
         this.storage = storage;
         this.options = [
-            { x: width / 2 - 150, y: height / 2 + 50, r: 40, skin: SKINS.RED, color: COLORS.danger },
-            { x: width / 2, y: height / 2 + 50, r: 40, skin: SKINS.BLUE, color: COLORS.boost },
-            { x: width / 2 + 150, y: height / 2 + 50, r: 40, skin: SKINS.GOLD, color: COLORS.coin }
+            { x: width / 2 - 210, y: height / 2 + 50, r: 40, skin: SKINS.RED, color: COLORS.danger },
+            { x: width / 2 - 70, y: height / 2 + 50, r: 40, skin: SKINS.BLUE, color: COLORS.boost },
+            { x: width / 2 + 70, y: height / 2 + 50, r: 40, skin: SKINS.GOLD, color: COLORS.coin },
+            { x: width / 2 + 210, y: height / 2 + 50, r: 44, skin: SKINS.CHIRIS, color: COLORS.boost }
         ];
 
         this.handleClick = this.handleClick.bind(this);
@@ -36,14 +38,24 @@ export class Menu {
         ctx.fillStyle = 'white'; ctx.font = 'bold 48px Segoe UI'; ctx.textAlign = 'center';
         ctx.fillText("MARBLE RUSH", this.width / 2, 110);
         ctx.font = '24px Segoe UI';
-        ctx.fillText("Select your Marble", this.width / 2, 160);
+        ctx.fillText("Select your Character", this.width / 2, 160);
 
         this.options.forEach(opt => {
             ctx.beginPath(); ctx.arc(opt.x, opt.y, opt.r, 0, Math.PI * 2);
             ctx.fillStyle = opt.color; ctx.fill();
-            ctx.lineWidth = 4; ctx.strokeStyle = 'white'; ctx.stroke();
+            ctx.lineWidth = 4; ctx.strokeStyle = UI_COLORS.white; ctx.stroke();
 
-            ctx.fillStyle = 'white'; ctx.font = 'bold 16px Segoe UI';
+            const previewKey = opt.skin.sprite?.previewSpriteKey;
+            if (previewKey) {
+                const size = opt.r * 2.05;
+                const drawn = drawSprite(ctx, previewKey, opt.x - size / 2, opt.y - size / 2, size, size);
+                if (!drawn) {
+                    ctx.fillStyle = opt.skin.stops[0].c;
+                    ctx.beginPath(); ctx.arc(opt.x, opt.y, opt.r * 0.55, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = UI_COLORS.white; ctx.font = 'bold 16px Segoe UI';
             ctx.fillText(opt.skin.name, opt.x, opt.y + 60);
         });
 

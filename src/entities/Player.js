@@ -2,6 +2,7 @@ import { GRAVITY, TERMINAL_VELOCITY, SKINS, TILE_SIZE, PROJECTILE, COLORS } from
 import { Projectile } from './Projectile.js';
 import { audio as defaultAudio } from '../core/Audio.js';
 import { Entity } from './Entity.js';
+import { drawSpriteFrame } from '../utils/spriteAssets.js';
 
 export const MAX_LIVES = 3;
 
@@ -20,12 +21,20 @@ export class Player extends Entity {
         this.shotCooldown = 0;
         this.facing = 1;
         this.bossStompImmunity = 0;
+        this.currentAnimation = 'idle';
+        this.animationTime = 0;
+        this.shootVisualTimer = 0;
     }
-    setSkin(skin) { this.skin = skin; }
+    setSkin(skin) {
+        this.skin = skin;
+        this.currentAnimation = 'idle';
+        this.animationTime = 0;
+    }
 
     update(dt, input, level) {
         this.shotCooldown = Math.max(0, this.shotCooldown - dt);
         this.bossStompImmunity = Math.max(0, this.bossStompImmunity - dt);
+        this.shootVisualTimer = Math.max(0, this.shootVisualTimer - dt);
 
         this._applyInput(dt, input);
         this._integrateMotion(dt, input);
@@ -43,12 +52,15 @@ export class Player extends Entity {
         this._resolveTileCollisions(level, true, dt);
 
         this._updateAndScoreProjectiles(dt, level);
+        this._updateCharacterAnimation(dt, input);
 
         const result = this._resolveEntityInteractions(level, dt);
         if (this.projectileBossDefeated && result !== 'DEAD') {
             this.score += 500;
             return 'BOSS_DEFEATED';
         }
+        if (result === 'DEAD') this._forceCharacterAnimation('death');
+        if (result === 'WIN') this._forceCharacterAnimation('victory');
         return result;
     }
 
@@ -91,7 +103,39 @@ export class Player extends Entity {
         const spawnY = this.y;
         this.projectiles.push(new Projectile(spawnX, spawnY, dir, this.power, this.audio));
         this.shotCooldown = PROJECTILE.cooldown[this.power];
+        this.shootVisualTimer = this.skin.sprite?.shootDuration || 0;
         this.audio.play('shoot');
+    }
+
+    _updateCharacterAnimation(dt, input) {
+        if (!this.skin.sprite) return;
+        const nextAnimation = this._selectCharacterAnimation(input);
+        if (nextAnimation !== this.currentAnimation) {
+            this.currentAnimation = nextAnimation;
+            this.animationTime = 0;
+        } else {
+            this.animationTime += dt;
+        }
+    }
+
+    _forceCharacterAnimation(animation) {
+        if (!this.skin.sprite || this.currentAnimation === animation) return;
+        this.currentAnimation = animation;
+        this.animationTime = 0;
+    }
+
+    _selectCharacterAnimation(input) {
+        const config = this.skin.sprite;
+        const keys = input?.keys || {};
+        if (this.shootVisualTimer > 0) return 'shoot';
+        if (!this.isGrounded) return this.vy < 0 ? 'jump' : 'fall';
+
+        const speed = Math.abs(this.vx);
+        const isSkidding = (keys.left && this.vx > config.skidSpeed) || (keys.right && this.vx < -config.skidSpeed);
+        if (isSkidding) return 'skid';
+        if (speed >= config.runSpeed) return 'run';
+        if (speed >= config.walkSpeed) return 'walk';
+        return 'idle';
     }
 
     _updateAndScoreProjectiles(dt, level) {
@@ -328,10 +372,13 @@ export class Player extends Entity {
         ctx.save();
         // After images for speed
         if (Math.abs(this.vx) > 600) {
-            ctx.globalAlpha = 0.3;
-            ctx.beginPath(); ctx.arc(sx - this.vx * 0.02, sy, this.radius, 0, Math.PI * 2);
-            ctx.fillStyle = this.skin.stops[0].c; ctx.fill();
-            ctx.globalAlpha = 1.0;
+            const trailDrawn = this._drawCharacterSprite(ctx, sx - this.vx * 0.02, sy, 0.28);
+            if (!trailDrawn) {
+                ctx.globalAlpha = 0.3;
+                ctx.beginPath(); ctx.arc(sx - this.vx * 0.02, sy, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.skin.stops[0].c; ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
         }
 
         if (this.canDoubleJump) {
@@ -344,6 +391,46 @@ export class Player extends Entity {
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(sx, sy, this.radius + 7, 0, Math.PI * 2); ctx.stroke();
         }
+        if (this._drawCharacterSprite(ctx, sx, sy)) {
+            ctx.restore();
+            return;
+        }
+        this._drawMarble(ctx, sx, sy);
+        ctx.restore();
+    }
+
+    _drawCharacterSprite(ctx, sx, sy, alpha = 1) {
+        const config = this.skin.sprite;
+        if (!config) return false;
+
+        const animation = config.animations[this.currentAnimation] || config.animations.idle;
+        const frame = this._animationFrame(animation);
+        const drawX = sx - config.drawWidth * config.anchorX;
+        const footY = sy + this.radius;
+        const drawY = footY - config.drawHeight * config.anchorY;
+
+        return drawSpriteFrame(
+            ctx,
+            config.spriteKey,
+            frame,
+            animation.row,
+            config.frameWidth,
+            config.frameHeight,
+            drawX,
+            drawY,
+            config.drawWidth,
+            config.drawHeight,
+            { flipX: this.facing < 0, alpha }
+        );
+    }
+
+    _animationFrame(animation) {
+        const frame = Math.floor(this.animationTime * animation.fps);
+        if (animation.loop) return frame % animation.frames;
+        return Math.min(frame, animation.frames - 1);
+    }
+
+    _drawMarble(ctx, sx, sy) {
         ctx.translate(sx, sy);
         // Rolling effect
         const roll = (this.x / this.radius);
@@ -356,7 +443,5 @@ export class Player extends Entity {
         // Stripe for seeing roll
         ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, 14); ctx.stroke();
-
-        ctx.restore();
     }
 }
