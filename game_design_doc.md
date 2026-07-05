@@ -1,4 +1,4 @@
-# Marble Rush V5.0 - Documento de Diseño Técnico y Evolución
+# Chiris Rush V5.0 - Documento de Diseño Técnico y Evolución
 
 ## 1. Análisis de Funcionalidades Actuales vs. Objetivo (SNES Quality)
 

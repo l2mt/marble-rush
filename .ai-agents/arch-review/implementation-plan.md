@@ -1,4 +1,4 @@
-# Plan de Refactorización Arquitectónica — Marble Rush v5.0
+# Plan de Refactorización Arquitectónica — Chiris Rush v5.0
 
 > **Origen:** [Análisis arquitectónico](./minimax.json) + [Análisis de implementación](./kimi.json)  
 > **Fecha:** 2026-06-13  

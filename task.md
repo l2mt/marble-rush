@@ -1,4 +1,4 @@
-# Tasks - Marble Rush V5.0 Evolution
+# Tasks - Chiris Rush V5.0 Evolution
 
 - [x] **Phase 1: Core Systems Upgrade** <!-- id: 10 -->
     - [x] Implement `Projectile` class (Fire/Ice logic) <!-- id: 11 -->

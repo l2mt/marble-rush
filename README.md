@@ -1,6 +1,6 @@
-# Marble Rush
+# Chiris Rush
 
-Marble Rush is a fast-paced 2D platformer built with JavaScript, HTML5 Canvas, and Vite.  
+Chiris Rush is a fast-paced 2D platformer built with JavaScript, HTML5 Canvas, and Vite.  
 You control a marble through handcrafted levels filled with enemies, coins, springs, boost pads, checkpoints, and boss fights.
 
 ## Features

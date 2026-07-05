@@ -61,7 +61,7 @@ export class Overlays {
         ctx.fillText(`Final score: ${player.score}`, this.width / 2, this.height / 2 + 10);
         ctx.font = '18px Segoe UI';
         ctx.fillText(`Time: ${time.toFixed(2)}s`, this.width / 2, this.height / 2 + 40);
-        ctx.fillText('Thanks for playing Marble Rush.', this.width / 2, this.height / 2 + 80);
+        ctx.fillText('Thanks for playing Chiris Rush.', this.width / 2, this.height / 2 + 80);
         ctx.fillText('Press M or click to return to Main Menu', this.width / 2, this.height / 2 + 110);
         ctx.textAlign = 'left';
     }

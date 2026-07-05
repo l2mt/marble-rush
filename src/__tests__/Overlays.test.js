@@ -35,7 +35,7 @@ describe('Overlays', () => {
         expect(texts).toContain('YOU WIN!');
         expect(texts).toContain('Final score: 5000');
         expect(texts).toContain('Time: 12.35s');
-        expect(texts).toContain('Thanks for playing Marble Rush.');
+        expect(texts).toContain('Thanks for playing Chiris Rush.');
         expect(ctx.calls.some(call => call.state.fillStyle === UI_COLORS.win)).toBe(true);
     });
 });
