@@ -50,6 +50,8 @@ Runs a local preview of the production build.
 - `F`: Shoot projectile (when a Fire or Ice power-up is active)
 - `P` or `Esc`: Pause / Resume
 - `Mouse Click` (main menu): Select marble skin and start
+- `Left` / `Right Arrow` (main menu): Select a character
+- `Enter`, `Space`, or `F` (main menu): Start with the selected character
 
 ## Objective
 

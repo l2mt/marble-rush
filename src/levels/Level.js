@@ -9,19 +9,13 @@ export class Level {
         this.themeKey = this.themeKeyForBoss(this.bossType);
         this.theme = VISUAL_THEMES[this.themeKey];
 
-        // Normalize grid width
-        const rowsRaw = levelConfig.data;
+        // Trailing spaces never represent a tile. Normalize them before
+        // padding rows so intentionally ragged ASCII art does not emit a
+        // misleading inconsistent-length warning.
+        const rowsRaw = levelConfig.data.map(row => row.replace(/ +$/, ''));
         this.rows = rowsRaw.length;
 
-        // Validation: rows must be strings and ideally same length
-        const rowLengths = rowsRaw.map(r => r.length);
-        const maxRowLen = Math.max(...rowLengths);
-        const minRowLen = Math.min(...rowLengths);
-        if (maxRowLen !== minRowLen) {
-            console.warn(`[Level ${this.name}] Inconsistent row lengths (min=${minRowLen}, max=${maxRowLen}). Padding shorter rows to max.`);
-        }
-
-        // Calculate max length based on TRIMMED ENDS to avoid huge empty spaces
+        // Calculate max length from actual content to avoid huge empty spaces.
         let maxContentIndex = 0;
         rowsRaw.forEach(row => {
             for (let i = row.length - 1; i >= 0; i--) {
@@ -120,7 +114,7 @@ export class Level {
         const col = Math.floor(x / TILE_SIZE); const row = Math.floor(y / TILE_SIZE);
         if (col < 0 || col >= this.cols) return { type: 1, x: col * TILE_SIZE, y: row * TILE_SIZE };
         if (row < 0) return null;
-        if (row >= this.rows) return { type: 4 };
+        if (row >= this.rows) return { type: 4, x: col * TILE_SIZE, y: row * TILE_SIZE };
         return { type: this.grid[row][col], x: col * TILE_SIZE, y: row * TILE_SIZE };
     }
     update(dt, player, particles, camera) {
@@ -144,6 +138,9 @@ export class Level {
         this.collectibles.forEach(c => c.update(dt, ctx));
         this.checkpoints.forEach(c => c.update(dt, ctx));
         if (this.boss) this.boss.update(dt, ctx);
+        // Purge dead flyers once their squish animation finished (0.5s, see draw)
+        // so boss-spawned drones don't accumulate unboundedly.
+        this.flyingEnemies = this.flyingEnemies.filter(e => !e.isDead || e.squishTimer <= 0.5);
     }
 
     draw(ctx, camera) {

@@ -2,8 +2,17 @@ const STORAGE_KEY = 'marble_rush_highscores_v1';
 const NAME_KEY = 'marble_rush_player_name_v1';
 const MAX_NAME_LENGTH = 16;
 
+function getDefaultStorage() {
+    if (typeof window === 'undefined') return null;
+    try {
+        return window.localStorage;
+    } catch (_err) {
+        return null;
+    }
+}
+
 export class StorageManager {
-    constructor(storage = (typeof window !== 'undefined' ? window.localStorage : null)) {
+    constructor(storage = getDefaultStorage()) {
         this.storage = storage;
     }
 
@@ -13,7 +22,9 @@ export class StorageManager {
             const raw = this.storage.getItem(STORAGE_KEY);
             if (!raw) return [];
             const parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed : [];
+            return Array.isArray(parsed)
+                ? parsed.filter(e => e && typeof e.level === 'string' && typeof e.score === 'number')
+                : [];
         } catch (err) {
             console.warn('StorageManager: failed to read scores', err);
             return [];

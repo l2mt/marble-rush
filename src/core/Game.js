@@ -37,6 +37,7 @@ export class Game {
 
         this.idx = 0;
         this.time = 0;
+        this.totalTime = 0;
         this.paused = false;
         this.lastCheckpoint = null;
         this.lifeGainedFlash = 0;
@@ -78,7 +79,7 @@ export class Game {
             if (this.view.isTypingName()) return;
             if (e.key === 'n' || e.key === 'N') {
                 const isOn = this.audio.toggle();
-                if (isOn && this.gameState.state === 'PLAY') this.audio.playMusic(musicThemeForLevel(this.idx));
+                if (isOn && this.gameState.state === 'PLAY' && !this.paused) this.audio.playMusic(musicThemeForLevel(this.idx));
             }
         };
         window.addEventListener('keydown', this._muteHandler);
@@ -93,6 +94,8 @@ export class Game {
         window.removeEventListener('keydown', this._resumeHandler);
         window.removeEventListener('keydown', this._muteHandler);
         this.input.destroy();
+        this.view?.destroy?.();
+        this.audio?.stopMusic?.();
     }
 
     loadLevel(index) {
@@ -119,6 +122,7 @@ export class Game {
         this.view.blurNameInput();
         this.selectedSkin = skin;
         this.idx = 0;
+        this.totalTime = 0;
         this.gameState.state = 'PLAY';
         this.player = null;
         this.loadLevel(this.idx);
@@ -160,6 +164,9 @@ export class Game {
     }
 
     runMenuFrame() {
+        if (this.input.consumeMenuLeftPress()) this.menu.moveSelection(-1);
+        if (this.input.consumeMenuRightPress()) this.menu.moveSelection(1);
+        if (this.input.consumeMenuConfirmPress() || this.input.consumeJumpPress() || this.input.consumeFirePress()) this.menu.startSelected();
         this.background.draw(this.ctx, this.camera);
         this.menu.draw(this.ctx);
     }
@@ -167,6 +174,11 @@ export class Game {
     runPlayFrame(dt) {
         if (this.input.consumePausePress()) {
             this.paused = !this.paused;
+            if (this.paused) {
+                this.audio.pauseMusic();
+            } else if (this.gameState.state === 'PLAY') {
+                this.audio.resumeMusic(musicThemeForLevel(this.idx));
+            }
             this.input.clearBuffers();
         }
         if (this.input.consumeMenuPress()) {
@@ -189,16 +201,19 @@ export class Game {
 
     updateGameplay(dt) {
         this.time += dt;
+        this.totalTime += dt;
         this.background.update(dt);
         this.level.update(dt, this.player, this.particles, this.camera);
         const res = this.player.update(dt, this.input, this.level);
 
         this.updateCheckpoints();
         this.particles.update(dt);
-        this.camera.update(this.player, this.level.width, this.level.height);
-        this.view.updateDomScoreboard(this.player.score, this.time);
+        this.camera.update(this.player, this.level.width, this.level.height, dt);
+        this.view.updateDomScoreboard(this.player.score, this.totalTime);
 
         if (this.gameState.transitions.isActive()) {
+            // During active celebration transitions, DEAD/WIN results are ignored
+            // deliberately so the boss-defeat sequence always advances the level.
             if (this.gameState.transitions.update(dt)) {
                 this.gameState.handleTransitionComplete(dt);
             }
@@ -226,6 +241,7 @@ export class Game {
         this.player.isGrounded = false;
         this.camera.x = this.lastCheckpoint.x - this.width * 0.3;
         this.camera.y = this.lastCheckpoint.y - this.height * 0.6;
+        this.camera.clampToLevel(this.level.width, this.level.height);
     }
 
     drawWorld() {
@@ -261,7 +277,7 @@ export class Game {
             this.particles.emit(Math.random() * this.width, -10, 'confetti', 4);
         }
 
-        this.overlays.drawWin(this.ctx, this.player, this.time);
+        this.overlays.drawWin(this.ctx, this.player, this.totalTime);
 
         const canAdvance = this.gameWonAt && (performance.now() - this.gameWonAt) > 1500;
         if (canAdvance && (this.input.consumeMenuPress() || this.input.consumeJumpPress() || this.input.consumeFirePress())) {

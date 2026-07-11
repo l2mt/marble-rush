@@ -6,6 +6,7 @@ export class GameView {
         this.overlay = document.getElementById('uiOverlay');
         this.scoreVal = document.getElementById('scoreVal');
         this.timeVal = document.getElementById('timeVal');
+        this._persistName = null;
 
         this.setupNamePersistence();
     }
@@ -14,13 +15,21 @@ export class GameView {
         if (!this.nameInput) return;
 
         this.nameInput.value = this.storage?.getPlayerName() || '';
-        const persist = () => {
+        this._persistName = () => {
             if (this.storage) this.storage.setPlayerName(this.nameInput.value);
         };
 
-        this.nameInput.addEventListener('input', persist);
-        this.nameInput.addEventListener('change', persist);
-        this.nameInput.addEventListener('blur', persist);
+        this.nameInput.addEventListener('input', this._persistName);
+        this.nameInput.addEventListener('change', this._persistName);
+        this.nameInput.addEventListener('blur', this._persistName);
+    }
+
+    destroy() {
+        if (!this.nameInput || !this._persistName) return;
+        this.nameInput.removeEventListener('input', this._persistName);
+        this.nameInput.removeEventListener('change', this._persistName);
+        this.nameInput.removeEventListener('blur', this._persistName);
+        this._persistName = null;
     }
 
     blurNameInput() {

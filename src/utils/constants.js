@@ -1,6 +1,8 @@
 export const TILE_SIZE = 40;
 export const GRAVITY = 1500;
 export const TERMINAL_VELOCITY = 1200;
+export const ENEMY_STOMP_GRACE = 0.15;
+export const BOOST_FX_COOLDOWN = 0.25;
 
 export const COLORS = {
     skyTop: '#00B4DB',
@@ -97,23 +99,29 @@ export const VISUAL_THEMES = {
     }
 };
 
+export function assetUrl(path, baseUrl = import.meta.env?.BASE_URL || './') {
+    const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+    const normalizedPath = path.replace(/^\/+/, '');
+    return `${normalizedBase}assets/${normalizedPath}`;
+}
+
 export const BACKGROUND_IMAGES = {
-    hill: '/assets/backgrounds/green-hill.png',
-    speed: '/assets/backgrounds/speed-highway.png',
-    kaizo: '/assets/backgrounds/kaizo-jump.png',
-    neon: '/assets/backgrounds/neon-skyline.png'
+    hill: assetUrl('backgrounds/green-hill.png'),
+    speed: assetUrl('backgrounds/speed-highway.png'),
+    kaizo: assetUrl('backgrounds/kaizo-jump.png'),
+    neon: assetUrl('backgrounds/neon-skyline.png')
 };
 
 export const SPRITE_IMAGES = {
-    enemyBlock: '/assets/sprites/processed/enemy-block.png',
-    enemyFlying: '/assets/sprites/processed/enemy-flying.png',
-    enemyShooter: '/assets/sprites/processed/enemy-shooter.png',
-    bossCrusher: '/assets/sprites/processed/boss-crusher.png',
-    bossMecha: '/assets/sprites/processed/boss-mecha.png',
-    bossGravity: '/assets/sprites/processed/boss-gravity.png',
-    bossSkyline: '/assets/sprites/processed/boss-skyline.png',
-    playerChirisAtlas: '/assets/sprites/processed/player-chiris-atlas-128.png',
-    playerChirisMenu: '/assets/sprites/processed/player-chiris-menu.png'
+    enemyBlock: assetUrl('sprites/processed/enemy-block.png'),
+    enemyFlying: assetUrl('sprites/processed/enemy-flying.png'),
+    enemyShooter: assetUrl('sprites/processed/enemy-shooter.png'),
+    bossCrusher: assetUrl('sprites/processed/boss-crusher.png'),
+    bossMecha: assetUrl('sprites/processed/boss-mecha.png'),
+    bossGravity: assetUrl('sprites/processed/boss-gravity.png'),
+    bossSkyline: assetUrl('sprites/processed/boss-skyline.png'),
+    playerChirisAtlas: assetUrl('sprites/processed/player-chiris-atlas-128.png'),
+    playerChirisMenu: assetUrl('sprites/processed/player-chiris-menu.png')
 };
 
 export const PLAYER_SPRITE_ANIMATIONS = {

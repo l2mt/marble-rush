@@ -1,4 +1,4 @@
-import { PROJECTILE, COLORS } from '../utils/constants.js';
+import { COLORS, PROJECTILE, TERMINAL_VELOCITY, TILE_SIZE } from '../utils/constants.js';
 import { audio as defaultAudio } from '../core/Audio.js';
 import { Entity } from './Entity.js';
 
@@ -30,25 +30,42 @@ export class Projectile extends Entity {
         this.life -= dt;
         if (this.life <= 0) { this.active = false; return { hitEnemy: false, bossDefeated: false }; }
 
-        if (this.gravity) this.vy += this.gravity * dt;
-        this.x += this.vx * dt;
-        this.y += this.vy * dt;
-
-        // Offscreen/out of bounds
-        if (this.x < -this.radius || this.x > level.width + this.radius || this.y > level.height + this.radius || this.y < -this.radius) {
-            this.active = false;
-            return { hitEnemy: false, bossDefeated: false };
+        if (this.gravity) {
+            this.vy += this.gravity * dt;
+            this.vy = Math.min(this.vy, TERMINAL_VELOCITY);
         }
 
-        // World collision (treat any non-empty tile as blocking, but pass through semisolids and decorative types)
-        const tile = level.getTileAt(this.x, this.y);
-        const blockingTypes = [1]; // Only solid walls stop projectiles
-        if (tile && blockingTypes.includes(tile.type)) {
-            this.active = false;
-            if (particles) particles.emit(this.x, this.y, 'sparkle', 4);
-            return { hitEnemy: false, bossDefeated: false };
+        const maxStep = TILE_SIZE / 2;
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(this.vx), Math.abs(this.vy)) * dt / maxStep));
+        const stepDt = dt / steps;
+        for (let i = 0; i < steps; i++) {
+            this.x += this.vx * stepDt;
+            this.y += this.vy * stepDt;
+
+            // Offscreen/out of bounds
+            if (this.x < -this.radius || this.x > level.width + this.radius || this.y > level.height + this.radius || this.y < -this.radius) {
+                this.active = false;
+                return { hitEnemy: false, bossDefeated: false };
+            }
+
+            // World collision (treat only solid walls as blocking)
+            const tile = level.getTileAt(this.x, this.y);
+            if (tile && tile.type === 1) {
+                this.active = false;
+                if (particles) particles.emit(this.x, this.y, 'sparkle', 4);
+                return { hitEnemy: false, bossDefeated: false };
+            }
+
+            // Sample dynamic entities at each movement substep as well. Otherwise
+            // a fast ice projectile can cross a small enemy between frame endpoints.
+            const entityHit = this._resolveEntityCollision(level, particles);
+            if (entityHit) return entityHit;
         }
 
+        return { hitEnemy: false, bossDefeated: false };
+    }
+
+    _resolveEntityCollision(level, particles) {
         // Check collision vs every enemy type
         const enemyLists = [level.enemies, level.flyingEnemies, level.shootingEnemies];
         for (const list of enemyLists) {
@@ -78,7 +95,7 @@ export class Projectile extends Entity {
             }
         }
 
-        return { hitEnemy: false, bossDefeated: false };
+        return null;
     }
 
     draw(ctx, camera) {

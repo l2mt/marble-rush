@@ -1,4 +1,4 @@
-import { GRAVITY, TERMINAL_VELOCITY, SKINS, TILE_SIZE, PROJECTILE, COLORS } from '../utils/constants.js';
+import { BOOST_FX_COOLDOWN, COLORS, ENEMY_STOMP_GRACE, GRAVITY, PROJECTILE, SKINS, TERMINAL_VELOCITY, TILE_SIZE } from '../utils/constants.js';
 import { Projectile } from './Projectile.js';
 import { audio as defaultAudio } from '../core/Audio.js';
 import { Entity } from './Entity.js';
@@ -21,6 +21,8 @@ export class Player extends Entity {
         this.shotCooldown = 0;
         this.facing = 1;
         this.bossStompImmunity = 0;
+        this.enemyStompGrace = 0;
+        this.boostFxCooldown = 0;
         this.currentAnimation = 'idle';
         this.animationTime = 0;
         this.shootVisualTimer = 0;
@@ -34,27 +36,43 @@ export class Player extends Entity {
     update(dt, input, level) {
         this.shotCooldown = Math.max(0, this.shotCooldown - dt);
         this.bossStompImmunity = Math.max(0, this.bossStompImmunity - dt);
+        this.enemyStompGrace = Math.max(0, this.enemyStompGrace - dt);
+        this.boostFxCooldown = Math.max(0, this.boostFxCooldown - dt);
         this.shootVisualTimer = Math.max(0, this.shootVisualTimer - dt);
 
         this._applyInput(dt, input);
         this._integrateMotion(dt, input);
         this._handleJump(input);
 
-        // Horizontal movement + collision
-        this.x += this.vx * dt;
-        if (this.x < this.radius) { this.x = this.radius; this.vx = 0; }
-        if (this.x > level.width - this.radius) { this.x = level.width - this.radius; this.vx = 0; }
-        this._resolveTileCollisions(level, false, dt);
+        const maxStep = TILE_SIZE / 2;
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(this.vx), Math.abs(this.vy)) * dt / maxStep));
+        const stepDt = dt / steps;
 
-        // Vertical movement + collision
-        this.isGrounded = false;
-        this.y += this.vy * dt;
-        this._resolveTileCollisions(level, true, dt);
+        let movementResult = null;
+        for (let i = 0; i < steps; i++) {
+            // Keep the downward velocity for the whole substep. Tile resolution can
+            // zero it before entity collision is checked, which would turn a valid
+            // fast stomp into a side hit.
+            const stompVy = this.vy;
+            this.x += this.vx * stepDt;
+            if (this.x < this.radius) { this.x = this.radius; this.vx = 0; }
+            if (this.x > level.width - this.radius) { this.x = level.width - this.radius; this.vx = 0; }
+            this._resolveTileCollisions(level, false, stepDt);
+
+            this.isGrounded = false;
+            this.y += this.vy * stepDt;
+            this._resolveTileCollisions(level, true, stepDt);
+
+            // Tile movement is already stepped to prevent tunneling. Check dynamic
+            // entities at the same cadence so a fast fall cannot skip a flyer.
+            movementResult = this._resolveEntityInteractions(level, stepDt, stompVy);
+            if (movementResult) break;
+        }
 
         this._updateAndScoreProjectiles(dt, level);
         this._updateCharacterAnimation(dt, input);
 
-        const result = this._resolveEntityInteractions(level, dt);
+        const result = movementResult || this._resolveEntityInteractions(level, dt);
         if (this.projectileBossDefeated && result !== 'DEAD') {
             this.score += 500;
             return 'BOSS_DEFEATED';
@@ -74,7 +92,7 @@ export class Player extends Entity {
         const friction = this.isGrounded ? 0.85 : 0.96;
         this.vx *= Math.pow(friction, dt * 60);
         if (Math.abs(this.vx) > this.moveSpeed && this.isGrounded && !input.keys.left && !input.keys.right) {
-            this.vx *= 0.9;
+            this.vx *= Math.pow(0.9, dt * 60);
         }
         this.vy += GRAVITY * dt;
         this.vy = Math.min(this.vy, TERMINAL_VELOCITY);
@@ -202,8 +220,12 @@ export class Player extends Entity {
                             if (!aboveTile || aboveTile.type === 0) {
                                 // There's air above, try to slip over corner
                                 if (Math.abs(this.vy) < 100) {
-                                    this.y -= 4; // Nudge up to slip over
-                                    return; // Don't stop horizontal movement
+                                    const nudge = 240 * dt;
+                                    const headTile = level.getTileAt(p.x, this.y - nudge - this.radius - 4);
+                                    if (!headTile || headTile.type !== 1) {
+                                        this.y -= nudge;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -223,34 +245,34 @@ export class Player extends Entity {
                 }
                 else if (tile.type === 14) { // Boost Right
                     this.vx = 800;
-                    this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
-                    this.audio.play('boost');
+                    this._triggerBoostFx();
                 }
                 else if (tile.type === 15) { // Boost Left
                     this.vx = -800;
-                    this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
-                    this.audio.play('boost');
+                    this._triggerBoostFx();
                 }
             }
         }
     }
 
-    _resolveEntityInteractions(level, dt = 1 / 60) {
+    _triggerBoostFx() {
+        if (this.boostFxCooldown > 0) return;
+        this.particles.emit(this.x, this.y + this.radius, 'boost', 2);
+        this.audio.play('boost');
+        this.boostFxCooldown = BOOST_FX_COOLDOWN;
+    }
+
+    _resolveEntityInteractions(level, dt = 1 / 60, stompVy = this.vy) {
         const tile = level.getTileAt(this.x, this.y);
         if (tile && tile.type === 4) return 'DEAD';
+
+        let defeatedBoss = false;
 
         // Enemies
         for (const enemy of level.enemies) {
             if (enemy.isDead) continue;
-            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
-                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
-                if (this.vy > 0 && this.y < enemy.y + 10) {
-                    enemy.isDead = true; this.vy = -400; this.score += 100;
-                    this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
-                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
-                    this.audio.play('enemy_death');
-                } else { return 'DEAD'; }
-            }
+            const result = this._collideWithEnemy(enemy, 100, dt, stompVy);
+            if (result === 'DEAD') return 'DEAD';
         }
 
         // Boss collision
@@ -264,10 +286,10 @@ export class Player extends Entity {
                 // Using previous position avoids missing stomps when the overlap in this
                 // frame is large (fast fall, tall boss, lag spike, or boss rushing upward).
                 const playerBottom = this.y + this.radius;
-                const prevPlayerBottom = playerBottom - this.vy * dt;
+                const prevPlayerBottom = playerBottom - stompVy * dt;
                 const wasAboveBossTop = prevPlayerBottom <= boss.y + 4;
 
-                if (this.vy > 0 && wasAboveBossTop) {
+                if (stompVy > 0 && wasAboveBossTop) {
                     // Player jumped on boss - damage boss
                     const defeated = boss.takeDamage(1, this.particles);
                     this.y = boss.y - this.radius; // Snap to boss top to avoid re-collision
@@ -283,8 +305,9 @@ export class Player extends Entity {
                     this.audio.play(defeated ? 'boss_defeated' : 'boss_hit');
 
                     if (defeated) {
-                        // Boss defeated - trigger win condition
-                        return 'BOSS_DEFEATED';
+                        // Keep resolving the current position so a simultaneous
+                        // hostile collision can still take priority over the win.
+                        defeatedBoss = true;
                     }
                 } else {
                     // Player touched boss from side/bottom - death
@@ -296,29 +319,15 @@ export class Player extends Entity {
         // Flying Enemies
         for (const enemy of level.flyingEnemies) {
             if (enemy.isDead) continue;
-            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
-                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
-                if (this.vy > 0 && this.y < enemy.y + 10) {
-                    enemy.isDead = true; this.vy = -400; this.score += 150;
-                    this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
-                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
-                    this.audio.play('enemy_death');
-                } else { return 'DEAD'; }
-            }
+            const result = this._collideWithEnemy(enemy, 150, dt, stompVy);
+            if (result === 'DEAD') return 'DEAD';
         }
 
         // Shooting Enemies
         for (const enemy of level.shootingEnemies) {
             if (enemy.isDead) continue;
-            if (this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
-                this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height) {
-                if (this.vy > 0 && this.y < enemy.y + 10) {
-                    enemy.isDead = true; this.vy = -400; this.score += 150;
-                    this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
-                    this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
-                    this.audio.play('enemy_death');
-                } else { return 'DEAD'; }
-            }
+            const result = this._collideWithEnemy(enemy, 150, dt, stompVy);
+            if (result === 'DEAD') return 'DEAD';
 
             // Check projectile collision
             for (const proj of enemy.projectiles) {
@@ -330,6 +339,8 @@ export class Player extends Entity {
                 }
             }
         }
+
+        if (defeatedBoss) return 'BOSS_DEFEATED';
         // Collectibles
         for (const c of level.collectibles) {
             if (c.collected) continue;
@@ -342,12 +353,10 @@ export class Player extends Entity {
                     this.audio.play('powerup');
                 } else if (c.type === 'FireFlower') {
                     this.power = 'fire';
-                    this.shotCooldown = 0;
                     this.particles.emit(c.x, c.y, 'powerup', 10);
                     this.audio.play('powerup');
                 } else if (c.type === 'IceFlower') {
                     this.power = 'ice';
-                    this.shotCooldown = 0;
                     this.particles.emit(c.x, c.y, 'sparkle', 10);
                     this.audio.play('powerup');
                 } else { // Coin
@@ -364,6 +373,29 @@ export class Player extends Entity {
             if (gdx * gdx + gdy * gdy < 1600) return 'WIN';
         }
         return null;
+    }
+
+    _collideWithEnemy(enemy, stompScore, dt, stompVy = this.vy) {
+        if (!(this.x + this.radius > enemy.x && this.x - this.radius < enemy.x + enemy.width &&
+            this.y + this.radius > enemy.y && this.y - this.radius < enemy.y + enemy.height)) {
+            return null;
+        }
+
+        const prevBottom = (this.y + this.radius) - stompVy * dt;
+        const wasAbove = prevBottom <= enemy.y + 4 || this.y < enemy.y + 10;
+        if (stompVy > 0 && wasAbove) {
+            enemy.isDead = true;
+            this.vy = -400;
+            this.score += stompScore;
+            this.enemyStompGrace = ENEMY_STOMP_GRACE;
+            this.particles.emit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, 'enemy_death', 10);
+            this.jumpsRemaining = this.canDoubleJump ? 1 : 0;
+            this.audio.play('enemy_death');
+            return 'STOMP';
+        }
+
+        if (this.enemyStompGrace > 0) return 'IGNORE';
+        return 'DEAD';
     }
 
     draw(ctx, camera) {

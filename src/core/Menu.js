@@ -15,6 +15,7 @@ export class Menu {
             { x: width / 2 + 70, y: height / 2 + 50, r: 40, skin: SKINS.GOLD, color: COLORS.coin },
             { x: width / 2 + 210, y: height / 2 + 50, r: 44, skin: SKINS.CHIRIS, color: COLORS.boost }
         ];
+        this.selectedOption = 1;
 
         this.handleClick = this.handleClick.bind(this);
     }
@@ -24,11 +25,26 @@ export class Menu {
     }
 
     checkClick(mx, my) {
-        for (let opt of this.options) {
+        for (let i = 0; i < this.options.length; i++) {
+            const opt = this.options[i];
             const dx = mx - opt.x; const dy = my - opt.y;
-            if (dx * dx + dy * dy < opt.r * opt.r) { this.onStart(opt.skin); return true; }
+            if (dx * dx + dy * dy < opt.r * opt.r) {
+                this.selectedOption = i;
+                this.startSelected();
+                return true;
+            }
         }
         return false;
+    }
+
+    moveSelection(offset) {
+        const optionCount = this.options.length;
+        this.selectedOption = (this.selectedOption + offset + optionCount) % optionCount;
+    }
+
+    startSelected() {
+        const option = this.options[this.selectedOption];
+        if (option) this.onStart(option.skin);
     }
 
     draw(ctx) {
@@ -36,14 +52,16 @@ export class Menu {
         ctx.fillRect(0, 0, this.width, this.height);
 
         ctx.fillStyle = 'white'; ctx.font = 'bold 48px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText("MARBLE RUSH", this.width / 2, 110);
+        ctx.fillText("CHIRIS RUSH", this.width / 2, 110);
         ctx.font = '24px Segoe UI';
         ctx.fillText("Select your Character", this.width / 2, 160);
 
-        this.options.forEach(opt => {
+        this.options.forEach((opt, index) => {
             ctx.beginPath(); ctx.arc(opt.x, opt.y, opt.r, 0, Math.PI * 2);
             ctx.fillStyle = opt.color; ctx.fill();
-            ctx.lineWidth = 4; ctx.strokeStyle = UI_COLORS.white; ctx.stroke();
+            ctx.lineWidth = index === this.selectedOption ? 7 : 4;
+            ctx.strokeStyle = UI_COLORS.white;
+            ctx.stroke();
 
             const previewKey = opt.skin.sprite?.previewSpriteKey;
             if (previewKey) {
@@ -79,7 +97,7 @@ export class Menu {
         ctx.textAlign = 'center';
         ctx.font = '14px Segoe UI'; ctx.fillStyle = '#ccc';
         ctx.fillText("Move: WASD / Arrows  ·  Jump: W / Space  ·  Shoot: F", this.width / 2, this.height - 70);
-        ctx.fillText("Pause: P / Esc  ·  Main Menu: M  ·  Mute: N", this.width / 2, this.height - 50);
+        ctx.fillText("Menu: ← / → select  ·  Enter / Space / F start  ·  Pause: P / Esc", this.width / 2, this.height - 50);
         ctx.fillText("Double Jump available with Powerup!", this.width / 2, this.height - 30);
     }
 }
