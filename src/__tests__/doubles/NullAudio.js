@@ -6,5 +6,7 @@ export class NullAudio {
     toggle() { return false; }
     resume() {}
     stopMusic() {}
+    pauseMusic() {}
+    resumeMusic(_theme) {}
     playMusic(_theme) {}
 }

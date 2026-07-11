@@ -116,6 +116,8 @@ export class AudioManager {
 
         const tick = () => {
             if (!this.enabled) return;
+            if (typeof document !== 'undefined' && document.hidden) return;
+            if (!this.ctx || this.ctx.state === 'suspended') return;
             const freq = notes[this.musicStep % notes.length];
             // Play a soft bleep through musicGain (shared with musicGain volume)
             const now = this.ctx.currentTime;
@@ -134,6 +136,18 @@ export class AudioManager {
         };
         tick();
         this.musicTimer = setInterval(tick, stepMs);
+    }
+
+    pauseMusic() {
+        if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        }
+    }
+
+    resumeMusic(theme = this.musicTheme) {
+        if (!this.enabled) return;
+        this.playMusic(theme);
     }
 
     stopMusic() {

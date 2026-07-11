@@ -17,6 +17,10 @@ function makeInput(keys = {}) {
     };
 }
 
+function makeEnemy(overrides = {}) {
+    return { x: 90, y: 120, width: 32, height: 24, isDead: false, ...overrides };
+}
+
 describe('Chiris player character', () => {
     it('selects animation states from player movement', () => {
         const player = makePlayer();
@@ -62,6 +66,41 @@ describe('Chiris player character', () => {
         player.draw(ctx, { x: 0, y: 0 });
 
         expect(ctx.called('arc')).toBe(true);
+    });
+
+    it('stomps enemies when the previous frame bottom was above the enemy', () => {
+        const player = makePlayer();
+        const enemy = makeEnemy();
+        player.y = 130;
+
+        const result = player._collideWithEnemy(enemy, 100, 0.05, 600);
+
+        expect(result).toBe('STOMP');
+        expect(enemy.isDead).toBe(true);
+        expect(player.score).toBe(100);
+    });
+
+    it('keeps the original permissive center-position stomp tolerance', () => {
+        const player = makePlayer();
+        const enemy = makeEnemy();
+        player.y = 129;
+
+        const result = player._collideWithEnemy(enemy, 100, 0.016, 10);
+
+        expect(result).toBe('STOMP');
+        expect(enemy.isDead).toBe(true);
+    });
+
+    it('ignores residual enemy overlap during post-stomp grace', () => {
+        const player = makePlayer();
+        const enemy = makeEnemy();
+        player.y = 135;
+        player.enemyStompGrace = 0.1;
+
+        const result = player._collideWithEnemy(enemy, 100, 0.016, -100);
+
+        expect(result).toBe('IGNORE');
+        expect(enemy.isDead).toBe(false);
     });
 });
 

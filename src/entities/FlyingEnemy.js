@@ -31,6 +31,7 @@ export class FlyingEnemy extends Entity {
 
         // Bounce off walls
         if (this.x < 0 || this.x > level.width - this.width) {
+            this.x = Math.max(0, Math.min(this.x, level.width - this.width));
             this.vx *= -1;
         }
     }

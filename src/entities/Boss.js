@@ -77,7 +77,10 @@ export class Boss extends Entity {
         const { level, player, particles } = ctx;
         if (this.state === 'DEAD') {
             this.deathTimer += dt;
-            if (this.deathTimer > 2) return;
+            this.vx = 0;
+            this.vy = Math.min(this.vy + GRAVITY * dt, TERMINAL_VELOCITY);
+            this.applyGroundPhysics(dt, level);
+            return;
         }
 
         this.flashTimer = Math.max(0, this.flashTimer - dt);
@@ -248,7 +251,8 @@ export class Boss extends Entity {
                     if (phase === 2) {
                         const aliveAdds = level.flyingEnemies.filter(e => e.isBossAdd && !e.isDead).length;
                         if (aliveAdds < this.cfg.maxAdds) {
-                            const droneX = this.x + (Math.random() < 0.5 ? -120 : 120);
+                            const droneWidth = 32;
+                            const droneX = Math.max(0, Math.min(this.x + (Math.random() < 0.5 ? -120 : 120), level.width - droneWidth));
                             const droneY = Math.max(40, this.baseY - 40);
                             const drone = new FlyingEnemy(droneX, droneY);
                             drone.isBossAdd = true;

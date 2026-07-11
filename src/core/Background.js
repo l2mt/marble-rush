@@ -124,8 +124,9 @@ export class Background {
             ctx.globalAlpha = 1;
         } else if (this.themeKey === 'kaizo') {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            const m = this.width + 120;
             for (let i = 0; i < 8; i++) {
-                const x = ((i * 160) - camera.x * 0.07) % (this.width + 120);
+                const x = (((i * 160) - camera.x * 0.07) % m + m) % m;
                 ctx.fillRect(x, 80 + (i % 3) * 45, 70, 14);
                 ctx.fillRect(x + 16, 94 + (i % 3) * 45, 38, 10);
             }

@@ -5,7 +5,7 @@ import { Entity } from './Entity.js';
 export class Enemy extends Entity {
     constructor(x, y) {
         super(x, y, TILE_SIZE, TILE_SIZE);
-        this.vx = 80; this.color = COLORS.enemy; this.isDead = false;
+        this.speed = 80; this.direction = 1; this.vx = this.speed; this.color = COLORS.enemy; this.isDead = false;
         this.squishTimer = 0;
     }
     update(dt, ctx) {
@@ -14,12 +14,23 @@ export class Enemy extends Entity {
             this.squishTimer += dt;
             return;
         }
+        const isBlocked = (direction) => {
+            const lookAheadX = direction > 0 ? this.x + this.width + 1 : this.x - 1;
+            const wall = level.getTileAt(lookAheadX, this.y + this.height / 2);
+            const floor = level.getTileAt(lookAheadX, this.y + this.height + 1);
+            return (wall && wall.type === 1) || (!floor || floor.type === 0);
+        };
+
+        if (isBlocked(this.direction)) {
+            if (isBlocked(-this.direction)) {
+                this.vx = 0;
+                return;
+            }
+            this.direction *= -1;
+        }
+
+        this.vx = this.direction * this.speed;
         this.x += this.vx * dt;
-        const lookAheadX = this.vx > 0 ? this.x + this.width + 1 : this.x - 1;
-        const wall = level.getTileAt(lookAheadX, this.y + this.height / 2);
-        const floor = level.getTileAt(lookAheadX, this.y + this.height + 1);
-        // Smart Turn: Turn if wall OR if floor ends
-        if ((wall && wall.type === 1) || (!floor || floor.type === 0)) this.vx *= -1;
     }
     draw(ctx, camera, theme = null) {
         if (this.isDead && this.squishTimer > 0.5) return; // Hide after squish

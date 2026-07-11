@@ -21,13 +21,6 @@ export class GameState {
         this.transitions.start(type, seconds);
     }
 
-    updateTransition(dt) {
-        if (this.transitions.update(dt)) {
-            const type = this.transitions.type; // stored before update cleared it
-            // Reconstruct type from the return value since update() clears it.
-        }
-    }
-
     handleTransitionComplete(dt) {
         // Called after transition timer expires
         if (this.state === 'PLAY') {
@@ -48,20 +41,17 @@ export class GameState {
             g.audio.stopMusic();
             g.audio.play('boss_defeated');
             g.view.setOverlayVisible(false);
-        } else if (g.lastCheckpoint) {
-            g.respawnAtCheckpoint();
         } else {
-            g.loadLevel(g.idx);
+            g.respawnAtCheckpoint();
         }
     }
 
     handleLevelWin() {
         const g = this.game;
-        this.transitions.start('WIN', 0);
-        this.saveScoreIfStorage();
         g.particles.emit(g.player.x, g.player.y, 'confetti', 50);
         g.audio.play('goal');
         if (g.idx + 1 >= LEVELS.length) {
+            this.saveScoreIfStorage();
             this.state = 'GAME_WON';
             g.gameWonAt = performance.now();
             this.transitions.cancel();
@@ -79,7 +69,6 @@ export class GameState {
         if (gainedLife) g.player.lives = Math.min(MAX_LIVES, g.player.lives + 1);
         g.lifeGainedFlash = gainedLife ? performance.now() : 0;
         g.player.score += 1000;
-        this.saveScoreIfStorage();
         if (g.level.boss) {
             g.particles.emit(g.level.boss.x + g.level.boss.width / 2, g.level.boss.y + g.level.boss.height / 2, 'confetti', 100);
         }
@@ -92,6 +81,7 @@ export class GameState {
     advanceAfterBoss() {
         const g = this.game;
         if (g.idx + 1 >= LEVELS.length) {
+            this.saveScoreIfStorage();
             this.state = 'GAME_WON';
             g.gameWonAt = performance.now();
             this.transitions.cancel();
@@ -105,6 +95,9 @@ export class GameState {
 
     returnToMenu() {
         const g = this.game;
+        if (this.state === 'PLAY' && g.player && g.player.score > 0) {
+            this.saveScoreIfStorage();
+        }
         this.state = 'MENU';
         g.paused = false;
         this.transitions.cancel();
