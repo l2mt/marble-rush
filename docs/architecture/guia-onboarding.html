@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onboarding y cambios · Chiris Rush</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:32px;margin:18px 0 6px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:17px;margin:0 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .lead{font-size:17px;color:#cdd4f7}
+  .recipe{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+  .recipe .h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .recipe .h .num{flex:0 0 28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-weight:bold;background:linear-gradient(135deg,#27e6ff,#ff2ac3);color:#0b0d1a;font-size:13px}
+  .recipe .h .files{font-family:Consolas,monospace;font-size:12.5px;color:#9be7ff;background:var(--code);
+    border:1px solid var(--line);padding:3px 8px;border-radius:6px}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;
+    overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;color:#cfe0ff;margin:8px 0;line-height:1.5}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+  .steps li{padding:6px 0 6px 30px;position:relative}
+  .steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:6px;
+    width:22px;height:22px;border-radius:50%;background:var(--panel2);border:1px solid var(--accent);
+    color:var(--accent);font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+  .note{background:#27e6ff0d;border:1px solid #27e6ff44;border-left:4px solid var(--accent);
+    border-radius:8px;padding:12px 14px;color:#cfe9ff;font-size:14px;margin:12px 0}
+  .note.warn{background:#ffd45a0d;border-color:#ffd45a55;color:#fff3cf;border-left-color:var(--warn)}
+  .note.bad{background:#ff5c7c0d;border-color:#ff5c7c55;color:#ffd0d8;border-left-color:var(--bad)}
+  .check{background:#7CFFB20d;border:1px solid #7CFFB255;border-left:4px solid var(--good);
+    border-radius:8px;padding:10px 14px;color:#d4ffe6;font-size:14px;margin:8px 0}
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:4px 0 4px 22px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  .grid{display:grid;gap:16px}
+  .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+  .sm{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a href="index.html">Inicio</a>
+      <a href="tecnologias.html">Tecnologías</a>
+      <a href="arquitectura.html">Arquitectura</a>
+      <a href="modulos.html">Módulos</a>
+      <a href="flujo-datos.html">Flujo de datos</a>
+      <a class="active" href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Onboarding</span> y guía de cambios</h1>
+  <p class="lead">Recetas paso a paso para las tareas más comunes, respetando las reglas del proyecto.</p>
+
+  <h2>Setup en 3 comandos</h2>
+  <pre>npm install        # instala Vite, Vitest, jsdom
+npm run dev        # servidor de desarrollo (abre el navegador solo)
+npm test           # lanza los tests Vitest</pre>
+  <p class="sm">Otros: <code>npm run build</code> (genera <code>dist/</code>) · <code>npm run preview</code> (sirve el build).</p>
+
+  <h2>Reglas del proyecto (no negociables)</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Sí</h3>
+      <ul class="clean">
+        <li><code>import/export</code> (ES Modules).</li>
+        <li>Clases para toda lógica de juego.</li>
+        <li>Constantes en <code>utils/constants.js</code> (sin números mágicos ni hex).</li>
+        <li>Estado dentro de instancias; pasarlo como argumento.</li>
+        <li>Audio inyectado (DI) en entidades que suenan.</li>
+        <li><code>update(dt, ctx)</code> + <code>draw(ctx, camera)</code> en entidades.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>No</h3>
+      <ul class="clean">
+        <li><code>require()</code> o globals en <code>window</code>.</li>
+        <li>Hex/colors hardcodeados en entidades.</li>
+        <li>Lógica de juego en <code>index.html</code>.</li>
+        <li>Editar <code>index.html</code> salvo estructura DOM básica.</li>
+        <li>Framework externo (React, etc.).</li>
+        <li>Commit sin pasar <code>npm test</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Recetas comunes</h2>
+
+  <div class="recipe">
+    <div class="h"><div class="num">1</div><h3 style="margin:0">Editar un nivel existente</h3>
+      <span class="files">src/levels/levelData.js</span></div>
+    <ol class="steps">
+      <li>Abre <code>levelData.js</code> y localiza el nivel por su <code>name</code>.</li>
+      <li>Edita el array <code>data</code> con ASCII art. Caracteres válidos en <code>TILE_MAP</code> (constants.js):
+        <code>#</code> sólido, <code>-</code> semisólido, <code>^</code> pincho, <code>M</code> spring, <code>&gt;/&lt;</code> boost,
+        <code>o</code> moneda, <code>F/I</code> flores, <code>P</code> double-jump, <code>E/@/!</code> enemigos, <code>B</code> jefe, <code>C</code> checkpoint, <code>S</code> start, <code>G</code> goal.</li>
+      <li><b>Todas las filas deben tener el mismo ancho</b> (se avisa si no; se paddea con espacios).</li>
+      <li>El jefe (<code>B</code>) y el goal (<code>G</code>) suelen ir al final. El goal solo aparece tras derrotar al jefe.</li>
+      <li>Guarda y recarga. Si carácteres desconocidos → se ignoran con warn en consola.</li>
+    </ol>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">2</div><h3 style="margin:0">Añadir un nivel nuevo</h3>
+      <span class="files">levelData.js · (opcional) constants.js</span></div>
+    <ol class="steps">
+      <li>Añade un objeto al array <code>LEVELS</code>: <code>{ name: "5. ...", bossType: "crusher", data: [...] }</code>.</li>
+      <li><code>bossType</code> determina el tema automáticamente (crusher→hill, mecha→speed, gravity→kaizo, skyline→neon). Si inventas uno nuevo, actualiza <code>Level.themeKeyForBoss</code> y <code>Boss.BOSS_CONFIGS</code>.</li>
+      <li>El menú y el avance de niveles ya iteran <code>LEVELS</code>, así que el nuevo nivel se encadena solo. <code>GAME_WON</code> salta al pasar el último.</li>
+      <li>Asegura 1 <code>S</code>, 1 <code>G</code> y (recomendado) algún <code>C</code>.</li>
+    </ol>
+    <div class="note">Los temas están en <code>VISUAL_THEMES</code> (constants.js). Para un tema visual nuevo, añádelo ahí y en <code>LevelThemes.js</code>.</div>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">3</div><h3 style="margin:0">Añadir un enemigo / entidad nueva</h3>
+      <span class="files">entities/MiEntidad.js · entityRegistry.js · constants.js</span></div>
+    <ol class="steps">
+      <li>Crea <code>src/entities/MiEntidad.js</code> extendiendo <code>Entity</code>:
+        <pre>import { Entity } from './Entity.js';
+export class MiEntidad extends Entity {
+  constructor(x, y) { super(x, y, 40, 40); ... }
+  update(dt, ctx) { /* ctx = { level, player, particles, camera } */ }
+  draw(ctx, camera, theme) { /* sx = this.x - camera.x */ }
+}</pre></li>
+      <li>Asigna un <b>char ASCII nuevo</b> y un ID libre en <code>TILE_MAP</code> (constants.js). Ej: <code>'X': 23</code>.</li>
+      <li>Registra la factory en <code>entityRegistry.js</code>:
+        <pre>23: (x, y, deps) => new MiEntidad(x, y),</pre></li>
+      <li>Añade el enrutamiento en <code>Level._addEntity</code> (a qué lista va) — o reutiliza una existente.</li>
+      <li>Si colisiona con el jugador, hookéalo en <code>Player._resolveEntityInteractions</code>.</li>
+      <li>Si suena, recibe <code>deps.audio</code> por parámetro (patrón DI).</li>
+      <li>Añade un test en <code>__tests__</code>.</li>
+    </ol>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">4</div><h3 style="margin:0">Cambiar física o constantes globales</h3>
+      <span class="files">utils/constants.js</span></div>
+    <ol class="steps">
+      <li>Edita <code>GRAVITY</code>, <code>TERMINAL_VELOCITY</code>, <code>TILE_SIZE</code>, <code>PROJECTILE.*</code>, etc.</li>
+      <li>Parámetros del jugador (<code>moveSpeed</code>, <code>jumpForce</code>) viven en <code>Player.js</code> como defaults del constructor.</li>
+      <li>Configuración de jefes (HP, velocidad, cooldowns) en <code>BOSS_CONFIGS</code> (Boss.js).</li>
+      <li><b>No hardcodees</b> números nuevos en entidades: súbelos a constants o a la config del tipo.</li>
+    </ol>
+    <div class="note warn">Cambiar <code>TILE_SIZE</code> rompe la escala de TODOS los niveles (están en ASCII de 40px). Evítalo.</div>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">5</div><h3 style="margin:0">Añadir un skin / personaje jugable</h3>
+      <span class="files">constants.js · Menu.js</span></div>
+    <ol class="steps">
+      <li>Añade una entrada a <code>SKINS</code> (constants.js) con <code>name</code> y <code>stops</code> (gradiente).
+        Si tiene sprite animado, incluye <code>sprite: PLAYER_SPRITE_ANIMATIONS.xxx</code> (mira <code>chiris</code>).</li>
+      <li>Añade una opción en <code>Menu.options</code> (Menu.js) con <code>{ x, y, r, skin, color }</code>.</li>
+      <li><code>Player.setSkin</code> ya gestiona el reset de animación. <code>Game.startGame(skin)</code> lo aplica al cargar.</li>
+      <li>Para un atlas animado nuevo: define filas/fps en <code>PLAYER_SPRITE_ANIMATIONS</code> y registra el PNG en <code>SPRITE_IMAGES</code>.</li>
+    </ol>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">6</div><h3 style="margin:0">Añadir un sonido / efecto</h3>
+      <span class="files">core/Audio.js</span></div>
+    <ol class="steps">
+      <li>Añade un <code>case</code> en <code>AudioManager.play(sound)</code> usando <code>beep()</code> u <code>noise()</code>.</li>
+      <li>Llámalo desde donde corresponda con <code>this.audio.play('miSonido')</code> (la entidad ya tiene <code>audio</code> inyectado).</li>
+      <li>Para música nueva: añade un array de notas en <code>playMusic(theme)</code> y mapea el tema.</li>
+    </ol>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">7</div><h3 style="margin:0">Añadir un comportamiento de jefe</h3>
+      <span class="files">entities/Boss.js · constants.js (opcional)</span></div>
+    <ol class="steps">
+      <li>Añade una config en <code>BOSS_CONFIGS</code> con un <code>behavior</code> nuevo.</li>
+      <li>Implementa <code>updateMiBehavior(dt, ctx)</code> en Boss usando estados (IDLE/ATTACKING/...).</li>
+      <li>Añade el <code>else if (this.behavior === 'miBehavior')</code> en <code>update()</code>.</li>
+      <li>Si necesitas render distinto, añade rama en <code>draw()</code> o usa <code>spriteKeyForType</code> + un PNG.</li>
+      <li>Actualiza <code>themeKeyForType</code> / <code>spriteKeyForType</code> si es un tipo nuevo.</li>
+    </ol>
+    <div class="note warn"><b>Deuda técnica (fase 7.3):</b> está planeado refactorizar Boss a clases polimórficas separadas.
+    Si añades muchos comportamientos, considera hacerlo como subclases en vez de más <code>if</code>.</div>
+  </div>
+
+  <div class="recipe">
+    <div class="h"><div class="num">8</div><h3 style="margin:0">Añadir tests</h3>
+      <span class="files">src/__tests__/*.test.js · setup.js</span></div>
+    <ol class="steps">
+      <li>Crea <code>MiCosa.test.js</code> en <code>__tests__</code>.</li>
+      <li>Usa <code>createMockCanvas()</code> para tener un ctx que registra llamadas; <code>setupGameDOM()</code> para el overlay.</li>
+      <li>Para lógica que dependa de Game, usa el patrón <code>makeGame()</code> de <code>GameLogic.test.js</code>: <code>Object.create(Game.prototype)</code> + mocks.</li>
+      <li>Inyecta <code>{ play: vi.fn() }</code> como audio en entidades para no reproducir sonido real.</li>
+      <li>Ejecuta <code>npm test</code>. Globals (<code>describe/it/expect</code>) ya están activos.</li>
+    </ol>
+  </div>
+
+  <h2>Checklist antes de dar por terminada una tarea</h2>
+  <div class="check">☑ <code>npm test</code> pasa (y añadí test si toqué lógica).</div>
+  <div class="check">☑ No dejé números mágicos ni hex sueltos: todo en constants.</div>
+  <div class="check">☑ No toqué <code>index.html</code> para lógica (solo DOM base si hizo falta).</div>
+  <div class="check">☑ Si añadí un archivo, está importado donde corresponde.</div>
+  <div class="check">☑ Si añadí un tile char, lo registré en <code>TILE_MAP</code> + <code>ENTITY_REGISTRY</code>.</div>
+  <div class="check">☑ Actualicé <code>task.md</code> marcando el item completado.</div>
+
+  <h2>Dónde mirar cuando algo se rompe</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Síntoma → Lugar</h3>
+      <ul class="clean">
+        <li><b>Pantalla roja "ERROR:"</b> → error boundary del loop. Mira la consola.</li>
+        <li><b>El jugador se pega en esquinas</b> → <code>Player._resolveTileCollisions</code> (corner slip).</li>
+        <li><b>Caídas por suelos raros</b> → semisólidos (tipo 10) en el mismo método.</li>
+        <li><b>El jefe no aparece/atraviesa</b> → <code>Boss.applyGroundPhysics</code> + arena clamp.</li>
+        <li><b>Audio no suena</b> → falta gesto del usuario; <code>audio.resume()</code> en click/tecla.</li>
+        <li><b>Sprite no carga (fallback feo)</b> → <code>SPRITE_IMAGES</code> / ruta en <code>public/assets</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Convenciones de nombres</h3>
+      <ul class="clean">
+        <li>Métodos privados: prefijo <code>_</code> (<code>_applyInput</code>).</li>
+        <li>Constantes en UPPER_SNAKE (<code>MAX_LIVES</code>).</li>
+        <li>Clases en PascalCase (<code>FlyingEnemy</code>).</li>
+        <li>Estados del FSM en UPPER (<code>'GAME_OVER'</code>).</li>
+        <li>IDs de tile: números en <code>TILE_MAP</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note bad"><b>Lo que NO existe (y no lo busques):</b> no hay <code>update()</code> global,
+  no hay <code>store</code> de Redux, no hay <code>App.jsx</code>, no hay <code>tsconfig.json</code>,
+  no hay assets de audio (todo se sintetiza). Si crees que falta algo, probablemente no se usa.</div>
+
+  <h2>Mapa de "qué archivo toco para X"</h2>
+  <div class="card" style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:480px">
+      <tbody>
+        <tr><td style="padding:7px;color:var(--accent2)">Quiero cambiar...</td><td style="padding:7px;color:var(--accent)">Archivo</td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Diseño del nivel</td><td style="padding:7px;border-top:1px solid var(--line)"><code>levels/levelData.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Cómo se parsea un tile</td><td style="padding:7px;border-top:1px solid var(--line)"><code>levels/Level.js</code> + <code>utils/constants.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Física del jugador</td><td style="padding:7px;border-top:1px solid var(--line)"><code>entities/Player.js</code> + <code>utils/constants.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Comportamiento de un jefe</td><td style="padding:7px;border-top:1px solid var(--line)"><code>entities/Boss.js</code> (<code>BOSS_CONFIGS</code>)</td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Paleta/colores de un tema</td><td style="padding:7px;border-top:1px solid var(--line)"><code>utils/constants.js</code> (<code>VISUAL_THEMES</code>)</td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">HUD / overlays</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/Hud.js</code> · <code>core/Overlays.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Menú / selección skin</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/Menu.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Audio</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/Audio.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Reglas al morir/ganar</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/GameState.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Controles</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/Input.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Cámara</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/Camera.js</code></td></tr>
+        <tr><td style="padding:7px;border-top:1px solid var(--line)">Persistencia scores</td><td style="padding:7px;border-top:1px solid var(--line)"><code>core/StorageManager.js</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:28px">← Volver al <a href="index.html">inicio de la documentación</a>.</p>
+  <footer>Documentación Chiris Rush v5.0 · 100% offline · sin JS ni CSS externos</footer>
+</div>
+</body>
+</html>

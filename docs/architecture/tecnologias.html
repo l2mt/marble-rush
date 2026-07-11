@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tecnologías · Chiris Rush</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:32px;margin:18px 0 6px;letter-spacing:.5px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:18px;margin:8px 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .lead{font-size:17px;color:#cdd4f7}
+  .grid{display:grid;gap:16px}
+  .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card .tag{display:inline-block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;background:#27e6ff1a;color:var(--accent);margin-bottom:8px}
+  .pill{display:inline-block;font-size:12px;background:var(--panel2);border:1px solid var(--line);
+    padding:3px 10px;border-radius:20px;color:var(--muted);margin:2px}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;
+    overflow-x:auto;font-family:Consolas,monospace;font-size:13px;color:#cfe0ff;margin:10px 0}
+  .note{background:#27e6ff0d;border:1px solid #27e6ff44;border-left:4px solid var(--accent);
+    border-radius:8px;padding:12px 14px;color:#cfe9ff;font-size:14px;margin:12px 0}
+  .why{background:var(--panel2);border-left:3px solid var(--good);padding:10px 12px;border-radius:6px;font-size:14px;margin-top:8px}
+  .why b{color:var(--good)}
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:4px 0 4px 22px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a href="index.html">Inicio</a>
+      <a class="active" href="tecnologias.html">Tecnologías</a>
+      <a href="arquitectura.html">Arquitectura</a>
+      <a href="modulos.html">Módulos</a>
+      <a href="flujo-datos.html">Flujo de datos</a>
+      <a href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Tecnologías</span> usadas (explicadas desde cero)</h1>
+  <p class="lead">El proyecto es deliberadamente minimalista: <b>sin frameworks, sin TypeScript, sin librerías de juego</b>.
+  Solo estándares web y dos herramientas de build/test. Aquí se explica cada pieza.</p>
+
+  <div class="stats" style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">
+    <span class="pill">JavaScript (ES Modules)</span>
+    <span class="pill">HTML5 Canvas 2D</span>
+    <span class="pill">Web Audio API</span>
+    <span class="pill">localStorage</span>
+    <span class="pill">Vite 5</span>
+    <span class="pill">Vitest 4 + jsdom</span>
+    <span class="pill">CSS vainilla</span>
+  </div>
+
+  <h2>1 · JavaScript con ES Modules</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Estándar del lenguaje</span>
+      <h3>¿Qué es?</h3>
+      <p>El lenguaje base. "ES Modules" significa que cada archivo es un módulo que
+      <b>exporta</b> e <b>importa</b> cosas con <code>export</code> e <code>import</code>,
+      en vez del antiguo <code>require()</code> de Node.</p>
+      <pre>import { Game } from './core/Game.js';
+export class Player { ... }</pre>
+      <p>No hay bundling manual: el navegador (ayudado por Vite en dev) entiende los
+      <code>import</code> nativamente. <code>package.json</code> lo declara con
+      <code>"type": "module"</code>.</p>
+    </div>
+    <div class="card">
+      <h3>¿Por qué importa aquí?</h3>
+      <ul class="clean">
+        <li>Cada clase vive en su propio archivo y se importa donde hace falta.</li>
+        <li>No hay variables globales en <code>window</code> (regla del proyecto).</li>
+        <li>El estado viaja como argumento: <code>update(dt, level)</code>.</li>
+        <li>El <b>árbol de dependencias</b> se ve leyendo los <code>import</code>.</li>
+      </ul>
+      <div class="why"><b>Regla del repo:</b> usa siempre <code>import/export</code>. Nunca <code>require</code>.</div>
+    </div>
+  </div>
+
+  <h2>2 · HTML5 Canvas 2D API</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Renderizado</span>
+      <h3>¿Qué es?</h3>
+      <p>API del navegador para dibujar píxeles en un elemento <code>&lt;canvas&gt;</code>.
+      Se obtiene un contexto 2D y se llama a operaciones de dibujo imperativas.</p>
+      <pre>const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#FFD700';
+ctx.fillRect(10, 20, 40, 40);
+ctx.beginPath();
+ctx.arc(50, 50, 14, 0, Math.PI*2);
+ctx.fill();</pre>
+      <p>Es <b>inmediato</b>: cada frame se borra (<code>clearRect</code>) y se redibuja todo.
+      No hay "DOM virtual" ni retención de estado como en SVG.</p>
+    </div>
+    <div class="card">
+      <h3>Cómo se usa en Chiris Rush</h3>
+      <ul class="clean">
+        <li>Un único canvas 800×600 en <code>index.html</code>.</li>
+        <li><code>Game</code> guarda <code>this.ctx</code> y lo pasa a todo.</li>
+        <li>Cada entidad implementa <code>draw(ctx, camera)</code>.</li>
+        <li><code>camera</code> resta un offset: <code>sx = x - camera.x</code>.</li>
+        <li>Gradientes, <code>roundRect</code>, <code>ellipse</code>, traslaciones con <code>save/translate/restore</code>.</li>
+      </ul>
+      <div class="why"><b>Tip:</b> el canvas se escala con CSS (aspect-ratio 4/3). La lógica
+      siempre trabaja en coordenadas 800×600 internas.</div>
+    </div>
+  </div>
+
+  <h2>3 · Web Audio API</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag t2">Audio sintetizado</span>
+      <h3>¿Qué es?</h3>
+      <p>API del navegador para generar y procesar sonido en tiempo real con
+      <b>oscilladores</b> (ondas) y <b>noise buffers</b>, conectados a un grafo de nodos
+      (<code>GainNode</code>, <code>BiquadFilter</code>...) que termina en los altavoces.</p>
+      <pre>const osc = ctx.createOscillator();
+osc.type = 'square';
+osc.frequency.value = 520;
+osc.connect(gainNode).connect(ctx.destination);
+osc.start(); osc.stop(now + 0.1);</pre>
+    </div>
+    <div class="card">
+      <h3>Cómo se usa aquí</h3>
+      <p><code>Audio.js</code> define un <code>AudioManager</code> que <b>no usa ningún archivo de sonido</b>:
+      todos los efectos (salto, moneda, daño, jefe...) y la música chip-tune se sintetizan al vuelo.</p>
+      <ul class="clean">
+        <li>Singleton <code>audio</code> exportado para acceso global fácil.</li>
+        <li><b>Inyección de dependencias:</b> se pasa a <code>Player</code>, <code>Projectile</code>,
+        <code>Checkpoint</code>, <code>ShootingEnemy</code> para poder mockear en tests.</li>
+        <li>Música: <code>setInterval</code> con notas distintas por tema (hill/speed/kaizo/neon).</li>
+        <li>Requiere gesto del usuario para arrancar (<code>audio.resume()</code> en click/tecla).</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4 · localStorage</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Persistencia</span>
+      <h3>¿Qué es?</h3>
+      <p>Almacenamiento clave-valor del navegador que sobrevive a recargas. Solo guarda strings.</p>
+      <pre>localStorage.setItem('k', JSON.stringify(obj));
+const obj = JSON.parse(localStorage.getItem('k'));</pre>
+    </div>
+    <div class="card">
+      <h3>Cómo se usa aquí</h3>
+      <p><code>StorageManager.js</code> lo envuelve. Guarda:</p>
+      <ul class="clean">
+        <li><b>Top 5 scores</b> por nivel → clave <code>marble_rush_highscores_v1</code></li>
+        <li><b>Nombre del jugador</b> → clave <code>marble_rush_player_name_v1</code></li>
+      </ul>
+      <p>El constructor acepta un storage inyectable (por defecto <code>window.localStorage</code>),
+      lo que permite usar un <code>FakeStorage</code> en los tests.</p>
+    </div>
+  </div>
+
+  <h2>5 · Vite (bundler / dev server)</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag t3">Herramienta de build</span>
+      <h3>¿Qué es?</h3>
+      <p>Un servidor de desarrollo ultrarrápido y un bundler para producción. En <b>dev</b>
+      sirve los módulos tal cual (sin empaquetar) con HMR; en <b>build</b> los optimiza y
+      los mete en <code>dist/</code>.</p>
+      <pre>// vite.config.js
+export default defineConfig({
+  base: './',          // rutas relativas
+  server: { open: true },
+  build: { outDir:'dist', assetsDir:'assets' }
+});</pre>
+    </div>
+    <div class="card">
+      <h3>Por qué se usa aquí</h3>
+      <ul class="clean">
+        <li>Permite escribir <code>import</code> nativos sin configurar nada.</li>
+        <li>Sirve <code>public/assets/</code> automáticamente en <code>/assets/...</code>.</li>
+        <li><code>base: './'</code> permite abrir el build desde cualquier ruta (offline).</li>
+        <li>Comandos: <code>npm run dev</code> · <code>npm run build</code> · <code>npm run preview</code></li>
+      </ul>
+      <div class="why"><b>No es una dependencia del juego:</b> solo del desarrollo. El bundle final es JS vainilla.</div>
+    </div>
+  </div>
+
+  <h2>6 · Vitest + jsdom (testing)</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Tests</span>
+      <h3>¿Qué es?</h3>
+      <p><b>Vitest</b>: framework de tests con API compatible con Jest pero pensado para Vite.
+      <b>jsdom</b>: una implementación del DOM en Node, para poder "cargar" el navegador en los tests.</p>
+      <pre>// vitest.config.js
+test: {
+  environment: 'jsdom',
+  globals: true,
+  setupFiles: ['./src/__tests__/setup.js']
+}</pre>
+    </div>
+    <div class="card">
+      <h3>Cómo se usa aquí</h3>
+      <ul class="clean">
+        <li>Tests en <code>src/__tests__/*.test.js</code>. Comando: <code>npm test</code>.</li>
+        <li><code>setup.js</code> instala un <code>FakeStorage</code> y un <code>MockCanvasCtx</code>
+        que registran todas las llamadas (assert sobre qué se dibujó).</li>
+        <li><code>createMockCanvas()</code> y <code>setupGameDOM()</code> son helpers reutilizables.</li>
+        <li>Los mocks permiten testear lógica sin un navegador real.</li>
+      </ul>
+      <div class="why"><b>Buena práctica:</b> si añades una clase, añade un test con estos helpers.</div>
+    </div>
+  </div>
+
+  <h2>7 · requestAnimationFrame (game loop)</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Estándar web</span>
+      <h3>¿Qué es?</h3>
+      <p>Función del navegador que pide al navegador llamar a tu callback antes de cada repintado
+      (~60 veces/seg). Recibe un timestamp. Es la forma correcta de animar.</p>
+      <pre>const loop = (t) => {
+  const dt = (t - lastTime) / 1000;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+};
+requestAnimationFrame(loop);</pre>
+    </div>
+    <div class="card">
+      <h3>Cómo se usa aquí</h3>
+      <p>El loop vive en <code>Game.loop()</code> (Game.js:135). Detalles clave:</p>
+      <ul class="clean">
+        <li><code>dt</code> se <b>clampa a 0.05s</code> para evitar saltos tras pausas de tab.</li>
+        <li>Un <code>try/catch</code> actúa de <b>error boundary</b>: si algo falla, congela el juego
+        con un overlay rojo en vez de romper el loop.</li>
+        <li><code>destroy()</code> cancela el <code>rafId</code> para limpieza.</li>
+        <li>El estado (<code>MENU/PLAY/...</code>) decide qué rama del loop se ejecuta.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Resumen de "qué hace qué"</h2>
+  <div class="card" style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px">
+      <thead>
+        <tr style="color:var(--accent);text-align:left;border-bottom:1px solid var(--line)">
+          <th style="padding:8px">Necesito...</th><th style="padding:8px">Tecnología</th><th style="padding:8px">Archivo(s)</th>
+        </tr>
+      </thead>
+      <tbody style="color:#d6dcf5">
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Dibujar en pantalla</td><td style="padding:8px;border-top:1px solid var(--line)">Canvas 2D</td><td style="padding:8px;border-top:1px solid var(--line)"><code>*.draw()</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Reproducir sonido</td><td style="padding:8px;border-top:1px solid var(--line)">Web Audio</td><td style="padding:8px;border-top:1px solid var(--line)"><code>core/Audio.js</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Guardar score</td><td style="padding:8px;border-top:1px solid var(--line)">localStorage</td><td style="padding:8px;border-top:1px solid var(--line)"><code>core/StorageManager.js</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Leer teclado</td><td style="padding:8px;border-top:1px solid var(--line)">window events</td><td style="padding:8px;border-top:1px solid var(--line)"><code>core/Input.js</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Animar el juego</td><td style="padding:8px;border-top:1px solid var(--line)">requestAnimationFrame</td><td style="padding:8px;border-top:1px solid var(--line)"><code>core/Game.js</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Cargar imágenes</td><td style="padding:8px;border-top:1px solid var(--line)"><code>Image()</code></td><td style="padding:8px;border-top:1px solid var(--line)"><code>utils/spriteAssets.js</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Probar código</td><td style="padding:8px;border-top:1px solid var(--line)">Vitest + jsdom</td><td style="padding:8px;border-top:1px solid var(--line)"><code>src/__tests__</code></td></tr>
+        <tr><td style="padding:8px;border-top:1px solid var(--line)">Servir/dev</td><td style="padding:8px;border-top:1px solid var(--line)">Vite</td><td style="padding:8px;border-top:1px solid var(--line)"><code>vite.config.js</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">✅ <b>No encontrarás:</b> React, Vue, Angular, TypeScript, Tailwind, phaser, pixi.js ni ninguna lib
+  de juego. Todo es estándar web. Esto mantiene el bundle mínimo y el código comprensible.</div>
+
+  <p style="margin-top:24px">→ Siguiente: <a href="arquitectura.html">Arquitectura (alto y bajo nivel)</a></p>
+  <footer>Documentación Chiris Rush v5.0 · 100% offline</footer>
+</div>
+</body>
+</html>

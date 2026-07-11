@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura · Chiris Rush</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:32px;margin:18px 0 6px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:18px;margin:8px 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .lead{font-size:17px;color:#cdd4f7}
+  .grid{display:grid;gap:16px}
+  .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;
+    overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;color:#cfe0ff;margin:10px 0;line-height:1.55}
+  .note{background:#27e6ff0d;border:1px solid #27e6ff44;border-left:4px solid var(--accent);
+    border-radius:8px;padding:12px 14px;color:#cfe9ff;font-size:14px;margin:12px 0}
+  .note.warn{background:#ffd45a0d;border-color:#ffd45a55;color:#fff3cf;border-left-color:var(--warn)}
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:4px 0 4px 22px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  .ascii{font-family:Consolas,monospace;white-space:pre;font-size:12px;color:#9be7ff;
+    background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+  .sm{font-size:13px;color:var(--muted)}
+  .statebox{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:4px;
+    background:var(--panel2);text-align:center;min-width:90px}
+  .statebox b{display:block;color:var(--accent)}
+  .arrow{color:var(--accent2);font-weight:bold}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a href="index.html">Inicio</a>
+      <a href="tecnologias.html">Tecnologías</a>
+      <a class="active" href="arquitectura.html">Arquitectura</a>
+      <a href="modulos.html">Módulos</a>
+      <a href="flujo-datos.html">Flujo de datos</a>
+      <a href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Arquitectura</span></h1>
+  <p class="lead">El proyecto es un <b>motor de juego minimalista en capas</b>, con un orquestador central,
+  una máquina de estados y entidades polimórficas. Aquí está el alto y el bajo nivel.</p>
+
+  <h2>Nivel ALTO · Visión general</h2>
+  <p>Hay un único objeto <code>Game</code> que lo conoce todo. Cada frame, decide en qué estado está
+  y delega. El estado no se controla con flags sueltos sino con un <b>autómata finito</b> en <code>GameState</code>.</p>
+
+  <div class="ascii">
+┌─────────────── NAVEGADOR ───────────────┐
+│  index.html (canvas + overlay DOM)      │
+│  window events (teclado/ratón)          │
+│  localStorage · Web Audio               │
+└────────────────────┬────────────────────┘
+                     │ new Game(canvas)
+┌────────────────────▼────────────────────┐
+│  CORE  (src/core)                       │
+│  ┌─────────┐   ┌────────────┐           │
+│  │  Game   │──▶│ GameState  │ STATE MACHINE
+│  │ (loop)  │   │ (FSM)      │  MENU/PLAY/
+│  └────┬────┘   └────────────┘  GAME_OVER/
+│       │      ┌──TransitionManager──┐ GAME_WON
+│       ├──▶ GameView (DOM) · Hud (canvas)
+│       ├──▶ Overlays · Menu · Camera · Background
+│       └──▶ Audio (singleton) · StorageManager
+└────────────────────┬────────────────────┘
+                     │ posee/usa
+┌────────────────────▼────────────────────┐
+│  ENTITIES (src/entities)                │
+│  Entity (base abstracta)                │
+│  ├─ Player   ├─ Enemy    ├─ Boss        │
+│  ├─ FlyingEnemy ├─ ShootingEnemy        │
+│  ├─ Collectible ├─ Checkpoint           │
+│  ├─ Projectile ├─ Particle(system)      │
+└────────────────────┬────────────────────┘
+                     │ instanciadas por
+┌────────────────────▼────────────────────┐
+│  LEVELS (src/levels)                    │
+│  Level (parser+render+culling)          │
+│  levelData (ASCII art × 4 niveles)      │
+└────────────────────┬────────────────────┘
+                     │ lee
+┌────────────────────▼────────────────────┐
+│  UTILS (src/utils)                      │
+│  constants · entityRegistry · spriteAssets
+└─────────────────────────────────────────┘
+  </div>
+
+  <h3>Máquina de estados (FSM)</h3>
+  <p>El estado vive en <code>GameState.state</code> (un string). El loop de <code>Game</code> hace un switch:</p>
+  <div style="text-align:center;margin:14px 0">
+    <span class="statebox"><b>MENU</b><span class="sm">runMenuFrame</span></span>
+    <span class="arrow">→</span>
+    <span class="statebox"><b>PLAY</b><span class="sm">runPlayFrame</span></span>
+    <span class="arrow">→</span>
+    <span class="statebox"><b>GAME_OVER</b><span class="sm">runGameOverFrame</span></span>
+    <br>
+    <span style="display:inline-block;width:90px"></span>
+    <span class="arrow">↘</span>&nbsp;&nbsp;<span class="arrow">↘</span>
+    <span class="statebox"><b>GAME_WON</b><span class="sm">runGameWonFrame</span></span>
+  </div>
+  <ul class="clean">
+    <li><code>MENU</code>: dibuja fondo + menú de selección de skin. Click → <code>startGame()</code> → PLAY.</li>
+    <li><code>PLAY</code>: ejecuta <code>updateGameplay(dt)</code> + <code>drawWorld()</code> + HUD.</li>
+    <li><code>GAME_OVER</code>: vidas agotadas. Overlay rojo. M o click → vuelve a MENU.</li>
+    <li><code>GAME_WON</code>: se completa el último nivel. Confetti + overlay dorado.</li>
+  </ul>
+  <div class="note"><b>Handlers de transición</b> en <code>GameState</code>: <code>handlePlayerDeath()</code>,
+  <code>handleLevelWin()</code>, <code>handleBossDefeated()</code>, <code>returnToMenu()</code>,
+  <code>advanceAfterBoss()</code>. <code>TransitionManager</code> lleva los temporizadores (ej: 2s tras derrotar al jefe).</div>
+
+  <h2>Nivel ALTO · Responsabilidades separadas (refactor fase 7)</h2>
+  <p>El proyecto acaba de pasar por un refactor de desacoplamiento. <code>Game.js</code> ya no hace todo:</p>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Game (orquestador)</h3>
+      <p class="sm">Posee los subsistemas y corre el loop. Poco lógica de negocio.</p>
+      <ul class="clean">
+        <li>Construye Input, Camera, Background, particles, storage, view, hud, overlays, audio, gameState, menu.</li>
+        <li>Carga niveles, gestiona checkpoints y respawn.</li>
+        <li>Despacha frames según estado.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>GameState (lógica de estado)</h3>
+      <p class="sm">Decide qué pasa al morir/ganar/derrotar jefe. Testeable aislado.</p>
+      <ul class="clean">
+        <li>Maneja vidas, score, saveScore.</li>
+        <li>Pide a Game respawn/avance/cambio de estado.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>GameView (capa DOM)</h3>
+      <p class="sm">Único que toca <code>document.getElementById</code>.</p>
+      <ul class="clean">
+        <li>Score/time en el overlay, name field, visibilidad.</li>
+        <li>Persiste el nombre del jugador.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Hud / Overlays (canvas)</h3>
+      <p class="sm">Dibuja HUD y pantallas sobre el canvas.</p>
+      <ul class="clean">
+        <li>Hud: vidas (corazones), nombre nivel, barra de jefe, flash "+1 LIFE".</li>
+        <li>Overlays: PAUSED, GAME OVER, YOU WIN.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Nivel BAJO · El game loop frame a frame</h2>
+  <p>Todo el juego se reduce a esta secuencia (~60 veces/seg) en <code>Game.loop()</code>:</p>
+  <pre>loop(t) {
+  try {
+    const dt = Math.min((t - lastTime)/1000, <b style="color:var(--warn)">0.05</b>);  // clamp
+    ctx.clearRect(...);
+    switch (gameState.state) {
+      case 'MENU':       runMenuFrame();           break;
+      case 'PLAY':       runPlayFrame(dt);          break;
+      case 'GAME_OVER':  runGameOverFrame(dt);      break;
+      case 'GAME_WON':   runGameWonFrame(dt);       break;
+    }
+  } catch (err) {
+    // ERROR BOUNDARY: congela el juego + overlay rojo
+  }
+  rafId = requestAnimationFrame(loop);
+}</pre>
+  <p>En <code>PLAY</code>, <code>runPlayFrame(dt)</code> hace (Game.js:167):</p>
+  <div class="ascii">
+1. consumePausePress() → alterna this.paused
+2. consumeMenuPress()  → returnToMenu()
+3. Si paused → dibuja mundo + "PAUSED" y return
+4. updateGameplay(dt):
+   ├─ time += dt
+   ├─ background.update(dt)            ← nubes parallax
+   ├─ level.update(dt, player, particles, camera)  ← enemigos, jefe, checkpoints
+   ├─ player.update(dt, input, level)  ← devuelve 'DEAD' | 'WIN' | 'BOSS_DEFEATED' | null
+   ├─ updateCheckpoints()              ← activa el último checkpoint tocado
+   ├─ particles.update(dt)
+   ├─ camera.update(player, level.w, level.h)
+   ├─ view.updateDomScoreboard(score, time)
+   └─ según resultado → gameState.handle*()
+5. drawWorld():
+   ├─ background.draw(ctx, camera)
+   ├─ level.draw(ctx, camera)          ← tiles + entidades
+   ├─ player.draw(ctx, camera)
+   └─ particles.draw(ctx, camera)
+6. hud.drawGameplayHud(ctx, level, player, ...)
+  </div>
+
+  <h2>Nivel BAJO · Sistema de tiles y entidades</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Paso 1: ASCII → IDs numéricos</h3>
+      <p><code>TILE_MAP</code> (constants.js) mapea cada carácter a un ID. <code>Level</code> parsea el array de strings.</p>
+      <pre>' ' → 0   '#' → 1   '-' → 10  'S' → 2  'G' → 3
+'^' → 4   'M' → 13  '>' → 14  '&lt;' → 15
+'o' → 16  'F' → 17  'I' → 18  'B' → 19
+'C' → 20  '@' → 21  '!' → 22  'P' → 8</pre>
+    </div>
+    <div class="card">
+      <h3>Paso 2: IDs → entidades (data-driven)</h3>
+      <p><code>ENTITY_REGISTRY</code> mapea cada ID a una <b>factory</b>. <code>Level.parseEntities()</code>
+      recorre el grid y, para cada tile especial, crea la entidad con su factory y borra el tile del grid.</p>
+      <pre>16: (x,y,d) => new Collectible(x,y,'C')
+ 9: (x,y,d) => new Enemy(x,y)
+19: (x,y,d) => new Boss(x,y,d.bossType)
+21: (x,y,d) => new FlyingEnemy(x,y)
+22: (x,y,d) => new ShootingEnemy(x,y,d.audio)</pre>
+      <div class="note" style="margin:8px 0">➕ <b>Añadir un enemigo nuevo = 1 línea en el registro</b> + la clase.</div>
+    </div>
+  </div>
+  <p class="sm">IDs especiales no van al registry: <code>2 (S=start)</code> y <code>3 (G=goal)</code> los maneja <code>Level</code> directamente
+  (fija startX/goalX y limpia el tile). Los tiles <code>1,4,10,13,14,15</code> son <b>sólidos/mecánicos</b> y se quedan en el grid para render+colisión.</p>
+
+  <h2>Nivel BAJO · Física y colisiones del Player</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Modelo</h3>
+      <ul class="clean">
+        <li><b>Círculo</b> de radio 14 px (aunque se dibuje sprite).</li>
+        <li><code>moveSpeed=450</code>, <code>jumpForce=780</code>, <code>GRAVITY=1500</code>.</li>
+        <li>Fricción frame-rate-aware: <code>vx *= Math.pow(0.85, dt*60)</code>.</li>
+        <li>Double jump si se recogió el power-up <code>P</code>.</li>
+        <li>Disparo con <code>F</code> si hay power fire/ice; cooldown configurable.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Colisión por "probe points"</h3>
+      <p>En vez de AABB completo, se prueban <b>2 puntos</b> por eje (con un buffer de 5px) contra
+      <code>level.getTileAt(x,y)</code>. Resolución separada horizontal/vertical.</p>
+      <ul class="clean">
+        <li><b>Semisólidos (10):</b> solo colisionan al caer (vy≥0) si venías por encima.</li>
+        <li><b>Corner slip:</b> si hay aire encima del tile golpeado y vy bajo, te empuja 4px arriba (evita quedarse pegado).</li>
+        <li><b>Spring (13):</b> vy = -1200 (super-bote).</li>
+        <li><b>Boost (14/15):</b> vx = ±800.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Nivel BAJO · Cámara, culling y partículas</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Cámara (Camera.js)</h3>
+      <ul class="clean">
+        <li>Mantiene al jugador a <b>30% ancho / 60% alto</b> (estilo Mario/Sonic).</li>
+        <li>Seguimiento suave con <b>lerp 0.1</b>: <code>x += (target-x)*0.1</code>.</li>
+        <li>Clampada a los límites del nivel.</li>
+        <li>Todas las entidades restan <code>camera.x/y</code> al dibujar.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Culling + Partículas</h3>
+      <ul class="clean">
+        <li><code>Level.update</code> salta el <code>update</code> de entidades a &gt;200px fuera de cámara (excepto muertas/disparos en vuelo).</li>
+        <li><code>Level.draw</code> solo recorre las columnas/filas visibles.</li>
+        <li><code>ParticleSystem</code>: máx <b>500</b> partículas, evicción FIFO de la más vieja.</li>
+        <li>Tipos: dust, sparkle, boost, explosion, enemy_death, confetti.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Nivel BAJO · Inyección de dependencias</h2>
+  <p>Para poder testear sin audio real, el <code>AudioManager</code> se <b>inyecta</b> por parámetro en lugar de importarse directamente:</p>
+  <pre>constructor(x, y, particles, <b style="color:var(--good)">audioParam = null</b>) {
+  this.audio = audioParam || defaultAudio;   // fallback al singleton
+}</pre>
+  <p class="sm">Aplica a: <code>Player</code>, <code>Projectile</code>, <code>Checkpoint</code>, <code>ShootingEnemy</code>.
+  En tests se pasa un mock con <code>{ play: vi.fn() }</code>.</p>
+
+  <h2>Nivel BAJO · Ciclo de vida y teardown</h2>
+  <ul class="clean">
+    <li><code>main.js</code> crea el <code>Game</code> en <code>window.load</code> (no <code>onload=</code> inline).</li>
+    <li><code>Input.destroy()</code> quita los listeners de teclado.</li>
+    <li><code>Game.destroy()</code> cancela el <code>requestAnimationFrame</code> y elimina listeners de window.</li>
+    <li><code>TransitionManager.cancel()</code> corta transiciones pendientes al cargar nivel o volver al menú.</li>
+  </ul>
+  <div class="note warn"><b>Pendiente (fase 7.3):</b> comportamientos de jefe polimórficos, pool de partículas con
+  prioridad, preload de sprites con pantalla de carga, fricción independiente de framerate. Ver <code>task.md</code>.</div>
+
+  <p style="margin-top:24px">→ Siguiente: <a href="modulos.html">Referencia de módulos y clases</a></p>
+  <footer>Documentación Chiris Rush v5.0 · 100% offline</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Módulos y Clases · Chiris Rush</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:32px;margin:18px 0 6px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:17px;margin:0 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .lead{font-size:17px;color:#cdd4f7}
+  .mod{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+  .mod-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .mod-head .path{font-family:Consolas,monospace;font-size:14px;color:#9be7ff;background:var(--code);
+    border:1px solid var(--line);padding:3px 8px;border-radius:6px}
+  .layer{font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:6px;font-weight:bold}
+  .l-core{background:#27e6ff1a;color:var(--accent)}
+  .l-ent{background:#7CFFB21a;color:var(--good)}
+  .l-lvl{background:#FFD45A1a;color:var(--warn)}
+  .l-util{background:#9aa3c71a;color:var(--muted)}
+  .l-test{background:#ff2ac31a;color:var(--accent2)}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;
+    overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;color:#cfe0ff;margin:8px 0;line-height:1.5}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+  @media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  ul.clean{list-style:none;padding:0;margin:6px 0}
+  ul.clean li{padding:3px 0 3px 20px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  .kvs{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13.5px}
+  .kvs .k{color:var(--accent2);font-family:Consolas,monospace}
+  .navtoc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;margin:14px 0}
+  .navtoc a{margin-right:10px;white-space:nowrap}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+  .sm{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a href="index.html">Inicio</a>
+      <a href="tecnologias.html">Tecnologías</a>
+      <a href="arquitectura.html">Arquitectura</a>
+      <a class="active" href="modulos.html">Módulos</a>
+      <a href="flujo-datos.html">Flujo de datos</a>
+      <a href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Módulos</span> y clases (referencia rápida)</h1>
+  <p class="lead">Cada archivo del proyecto, qué hace y qué expone. Ordenado por capa.
+  Las clases marcadas como <span class="layer l-ent">Entity</span> heredan de <code>Entity</code>.</p>
+
+  <div class="navtoc">
+    <b>Salto a:</b>
+    <a href="#core">Core</a>·<a href="#entities">Entities</a>·<a href="#levels">Levels</a>·<a href="#utils">Utils</a>·<a href="#tests">Tests</a>
+  </div>
+
+  <h2 id="core">Capa Core (src/core)</h2>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Game.js</span> <span class="sm">· 271 líneas · orquestador</span></div>
+    <h3>class Game</h3>
+    <p>El corazón del juego. Lo crea <code>main.js</code> y lo posee todo.</p>
+    <div class="grid2">
+      <ul class="clean">
+        <li><b>constructor(canvas):</b> instancia todos los subsistemas, monta listeners, carga nivel 0 y arranca el loop.</li>
+        <li><b>setupEventListeners():</b> ratón (menú/resume audio), tecla N (mute), resume en primera tecla.</li>
+        <li><b>loop(t):</b> game loop con try/catch (error boundary).</li>
+        <li><b>runMenuFrame / runPlayFrame / runGameOverFrame / runGameWonFrame:</b> una por estado.</li>
+      </ul>
+      <ul class="clean">
+        <li><b>loadLevel(i):</b> crea <code>Level</code>, <code>Player</code>, resetea cámara y checkpoint, conserva vidas/score/skin.</li>
+        <li><b>startGame(skin):</b> desde el menú: PLAY + nivel 0 + vidas/score a tope.</li>
+        <li><b>updateGameplay(dt):</b> la secuencia de update (ver página Flujo).</li>
+        <li><b>drawWorld():</b> background + level + player + particles.</li>
+        <li><b>respawnAtCheckpoint():</b> teleport + reset cámara.</li>
+        <li><b>destroy():</b> cancela RAF + quita listeners + input.destroy().</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">GameState.js</span> <span class="sm">· máquina de estados</span></div>
+    <h3>class GameState</h3>
+    <p>Aísla la lógica de transición para testearla sin motor. Recibe <code>game</code> para acceder a player/audio/etc.</p>
+    <ul class="clean">
+      <li><b>state:</b> 'MENU' | 'PLAY' | 'GAME_OVER' | 'GAME_WON'</li>
+      <li><b>transitions:</b> instancia de <code>TransitionManager</code>.</li>
+      <li><b>handlePlayerDeath():</b> pierde 1 vida; si 0 → GAME_OVER + saveScore; si checkpoint → respawn; si no → reloadLevel.</li>
+      <li><b>handleLevelWin():</b> confetti + goal sound; si último nivel → GAME_WON; si no → idx++ y loadLevel.</li>
+      <li><b>handleBossDefeated():</b> +1000 score, +1 vida (si cabe), inicio transición 2s → <code>advanceAfterBoss()</code>.</li>
+      <li><b>returnToMenu():</b> reset completo (paused, transitions, input buffers, música, visibilidad).</li>
+    </ul>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">TransitionManager.js</span></div>
+    <h3>class TransitionManager</h3>
+    <p>Temporizador simple para retardos (2s post-jefe). <code>start(type,seconds)</code>, <code>update(dt)</code> devuelve <code>true</code> al completar, <code>cancel()</code>.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">GameView.js</span> <span class="sm">· capa DOM</span></div>
+    <h3>class GameView</h3>
+    <p>Único módulo que toca <code>document</code>. Gestiona overlay de score/time, el input de nombre del jugador y su persistencia.</p>
+    <ul class="clean">
+      <li>Métodos: <code>setNameFieldVisible</code>, <code>setOverlayVisible</code>, <code>updateDomScoreboard(score,time)</code>, <code>currentPlayerName()</code>, <code>isTypingName()</code>, <code>blurNameInput()</code>.</li>
+    </ul>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Input.js</span></div>
+    <h3>class Input</h3>
+    <p>Keyboard listener con patrón <b>consume</b>: detecta "press" (flanco de subida) y lo consume una sola vez.</p>
+    <div class="kvs">
+      <span class="k">keys</span><span>estado continuo: left, right, jumpHeld, fireHeld, pauseHeld, menuHeld</span>
+      <span class="k">consumeJumpPress()</span><span>true una vez por salto (evita auto-bhop)</span>
+      <span class="k">consumePausePress()</span><span>consume P/Esc</span>
+      <span class="k">consumeFirePress()</span><span>consume F</span>
+      <span class="k">consumeMenuPress()</span><span>consume M</span>
+      <span class="k">clearBuffers()</span><span>vacia presses al cambiar estado</span>
+      <span class="k">destroy()</span><span>quita listeners (teardown)</span>
+    </div>
+    <p class="sm">Controles: A/D o flechas (mover), W/Espacio (saltar), F (disparar), P/Esc (pausa), M (menú), N (mute).</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Camera.js</span> <span class="sm">· 12 líneas</span></div>
+    <h3>class Camera</h3>
+    <p>Seguimiento con lerp 0.1, player a 30%/60% de pantalla, clampado al nivel. <code>update(player, levelW, levelH)</code>.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Background.js</span></div>
+    <h3>class Background</h3>
+    <p>Fondo con <b>parallax</b>. Si hay PNG (en <code>/assets/backgrounds</code>) lo dibuja con parallax 0.045; si no, degradado procedural.</p>
+    <ul class="clean">
+      <li><code>setTheme(key)</code>: hill/speed/kaizo/neon → cambia paleta.</li>
+      <li>Nubes animadas, crestas de terreno a varias profundidades, "firma" por nivel (rayas neon, edificios...).</li>
+      <li>Carga las imágenes con <code>new Image()</code> y las cachea.</li>
+    </ul>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Audio.js</span> <span class="sm">· 100% sintetizado</span></div>
+    <h3>class AudioManager + singleton audio</h3>
+    <p>Web Audio puro. <code>beep(freq,dur,opts)</code> con oscillador + envolvente ADSR; <code>noise(dur,opts)</code> con buffer + filtro lowpass.</p>
+    <ul class="clean">
+      <li><code>play(sound)</code>: switch con jump, coin, powerup, enemy_death, hurt, boss_hit, boss_defeated, checkpoint, goal, spring, boost, shoot.</li>
+      <li><code>playMusic(theme)</code>: chip-tune con <code>setInterval</code>; notas y BPM distintos por tema.</li>
+      <li><code>toggle()</code>: mute on/off. <code>resume()</code>: reanuda AudioContext (gesto usuario).</li>
+      <li>Exporta <code>audio</code> singleton (usado como default en DI).</li>
+    </ul>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Menu.js</span></div>
+    <h3>class Menu</h3>
+    <p>Pantalla de selección de skin (Magma / Sonic Blue / Golden Mario / Chiris). <code>checkClick(mx,my)</code> dispara <code>onStart(skin)</code>.
+    Dibuja título, skins y tabla de high scores.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Hud.js</span></div>
+    <h3>class Hud</h3>
+    <p>Dibuja sobre el canvas: nombre del nivel, vidas (corazones), <b>barra de jefe</b> y flash "+1 LIFE".</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">Overlays.js</span></div>
+    <h3>class Overlays</h3>
+    <p><code>drawPause(ctx)</code>, <code>drawGameOver(ctx,player,level)</code>, <code>drawWin(ctx,player,time)</code>. Pantallas modales sobre el juego.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">StorageManager.js</span></div>
+    <h3>class StorageManager</h3>
+    <p>Envuelve <code>localStorage</code> con try/catch. <code>getHighScores()</code> (top 5), <code>saveScore(level,score,name)</code>,
+    <code>getPlayerName()/setPlayerName()</code>. Acepta storage inyectable (mock en tests).</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-core">core</span><span class="path">LevelThemes.js</span> <span class="sm">· 9 líneas</span></div>
+    <h3>themeForLevel(idx) / musicThemeForLevel(idx)</h3>
+    <p>Mapea índice de nivel → key de tema (['hill','speed','kaizo','neon']). Usado por Background y Audio.</p>
+  </div>
+
+  <h2 id="entities">Capa Entities (src/entities)</h2>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Entity.js</span> <span class="sm">· base abstracta</span></div>
+    <h3>class Entity</h3>
+    <p>Contrato común para que <code>Level</code> recorra entidades sin if/else por tipo.</p>
+    <pre>constructor(x, y, width=0, height=0)
+  // x, y, width, height, active=true
+update(dt, ctx) {}   // ctx = { level, player, particles, camera } (subconjunto)
+draw(ctx, camera) {}</pre>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Player.js</span> <span class="sm">· 447 líneas · el más gordo</span></div>
+    <h3>class Player extends Entity · MAX_LIVES=3</h3>
+    <p>Círculo físico (radio 14). Su <code>update(dt,input,level)</code> está descompuesto en métodos privados:</p>
+    <div class="kvs">
+      <span class="k">_applyInput</span><span>acelera según teclas + facing + tryShoot</span>
+      <span class="k">_integrateMotion</span><span>fricción + gravedad + terminal velocity</span>
+      <span class="k">_handleJump</span><span>salto + double jump (con powerup)</span>
+      <span class="k">_resolveTileCollisions</span><span>2 probe-points por eje, semisólidos, corner slip, springs/boost</span>
+      <span class="k">_resolveEntityInteractions</span><span>enemigos (stomp vs hurt), jefe, collectibles, goal → devuelve 'DEAD'/'WIN'/'BOSS_DEFEATED'</span>
+      <span class="k">_updateAndScoreProjectiles</span><span>avanza disparos, suma score</span>
+      <span class="k">_updateCharacterAnimation</span><span>selector de animación por estado (idle/walk/run/jump/fall/skid/shoot)</span>
+    </div>
+    <p class="sm"><b>Draw:</b> si el skin tiene sprite (Chiris) dibuja atlas con <code>drawSpriteFrame</code>; si no, canica con gradiente + rolling.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Enemy.js</span></div>
+    <h3>class Enemy extends Entity</h3>
+    <p>Enemigo terrestre que patrulla. "Smart turn": gira si hay muro <b>o</b> si se acaba el suelo. Squash al morir. Sprite <code>enemyBlock</code> si existe.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">FlyingEnemy.js</span></div>
+    <h3>class FlyingEnemy extends Entity</h3>
+    <p>Murciélago/drone. Movimiento sinusoidal vertical + horizontal; rebota en bordes del nivel. Las alas flappean. Usado también como "add" del Skyline Tyrant.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">ShootingEnemy.js</span></div>
+    <h3>class ShootingEnemy extends Entity · class EnemyProjectile</h3>
+    <p>Planta que dispara proyectiles rojos al detectar al jugador (range 300px). Audio inyectado. Limpia sus proyectiles al morir (no te pueden matar post-muerte).</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Boss.js</span> <span class="sm">· 486 líneas · 4 tipos</span></div>
+    <h3>class Boss extends Entity</h3>
+    <p>Configuración por tipo en <code>BOSS_CONFIGS</code>. Comportamientos polimórficos por <code>behavior</code>:</p>
+    <div class="kvs">
+      <span class="k">crusher → 'jumping'</span><span>salta sobre el jugador (3 HP)</span>
+      <span class="k">mecha → 'dashing'</span><span>patrulla + dash a alta velocidad (4 HP)</span>
+      <span class="k">gravity → 'floating'</span><span>flota en sine, bucea y sube (5 HP)</span>
+      <span class="k">skyline → 'tyrant'</span><span>3 fases por %HP: dive + invoca drones + dash sweep (5 HP)</span>
+    </div>
+    <p class="sm">Estados: IDLE / ATTACKING / DIVING / RISING / DASHING / DEAD. <code>takeDamage(n,particles)</code> con flash visual.
+    Clampeado a la "arena" (últimos 400px del nivel). <b>Nota fase 7.3:</b> mover a clases polimórficas separadas.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Collectible.js</span></div>
+    <h3>class Collectible extends Entity</h3>
+    <p>Tipos: <code>'P'</code> (double jump), <code>'C'</code> (coin, +50), <code>'FireFlower'</code>, <code>'IceFlower'</code>. Flotan con sine. El jugador los recoge por distancia.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Checkpoint.js</span></div>
+    <h3>class Checkpoint extends Entity</h3>
+    <p>Bandera inactiva (azul, glow pulsante) → activada (dorado, check). <code>checkActivation(px,py,particles)</code> devuelve la posición si se activa. Audio inyectado.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Projectile.js</span></div>
+    <h3>class Projectile extends Entity</h3>
+    <p>Disparo del jugador. <b>Fire:</b> recto, sin gravedad, rápido (900). <b>Ice:</b> parabólico, más lento (650), con lift inicial.
+    Colisiona con muros (type 1), enemigos y jefe. Devuelve <code>{ hitEnemy, bossDefeated }</code>.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-ent">entity</span><span class="path">Particle.js</span></div>
+    <h3>class Particle + class ParticleSystem</h3>
+    <p>Partícula con vida/decaimiento. <code>ParticleSystem</code> las gestiona: máx 500, evicción FIFO.
+    <code>emit(x,y,type,count)</code> con tipos: dust, sparkle, boost, explosion, enemy_death, confetti.</p>
+  </div>
+
+  <h2 id="levels">Capa Levels (src/levels)</h2>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-lvl">level</span><span class="path">Level.js</span> <span class="sm">· 265 líneas</span></div>
+    <h3>class Level</h3>
+    <p>Parser + renderer + culling. Recibe un <code>levelConfig</code> ({name, bossType, data[]}.</p>
+    <ul class="clean">
+      <li><b>Constructor:</b> valida longitudes de filas, normaliza ancho, convierte chars→IDs con <code>TILE_MAP</code>, llama <code>parseEntities()</code>.</li>
+      <li><b>parseEntities():</b> recorre el grid; para start/goal fija coords; para el resto usa <code>ENTITY_REGISTRY</code> y enruta a la lista correcta (<code>_addEntity</code>).</li>
+      <li><b>getTileAt(x,y):</b> fuera horizontal → sólido; bajo el nivel → tipo 4 (peligro); fuera arriba → null.</li>
+      <li><b>update(dt,player,particles,camera):</b> culling 200px + update polimórfico de cada lista.</li>
+      <li><b>draw(ctx,camera):</b> solo columnas/filas visibles; tiles con grass top condicional; sprites de entidades; goal solo si jefe muerto.</li>
+      <li>Listas públicas: <code>enemies, flyingEnemies, shootingEnemies, collectibles, checkpoints, boss</code>.</li>
+    </ul>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-lvl">level</span><span class="path">levelData.js</span> <span class="sm">· diseño de niveles</span></div>
+    <h3>export const LEVELS = [ ... ]</h3>
+    <p>Array de 4 niveles. Cada uno: <code>{ name, bossType, data: [strings ASCII] }</code>.</p>
+    <pre>{ name: "1. Green Hill Zone", bossType: "crusher",
+  data: [ "  ... o  ...",
+          "S    ###  E  B  G  ###",
+          "############^^^#########" ] }</pre>
+    <p class="sm">Jefes: crusher (L1), mecha (L2), gravity (L3), skyline (L4). Temas derivados del bossType.</p>
+  </div>
+
+  <h2 id="utils">Capa Utils (src/utils)</h2>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-util">util</span><span class="path">constants.js</span> <span class="sm">· sin números mágicos</span></div>
+    <h3>Exporta...</h3>
+    <div class="kvs">
+      <span class="k">TILE_SIZE / GRAVITY / TERMINAL_VELOCITY</span><span>40 / 1500 / 1200</span>
+      <span class="k">COLORS</span><span>paleta base (sky, ground, coin, enemy...)</span>
+      <span class="k">VISUAL_THEMES</span><span>4 temas (hill/speed/kaizo/neon) con ~15 keys cada uno</span>
+      <span class="k">BACKGROUND_IMAGES / SPRITE_IMAGES</span><span>rutas a PNG en /assets</span>
+      <span class="k">PLAYER_SPRITE_ANIMATIONS</span><span>metadata del atlas de Chiris (rows, frames, fps)</span>
+      <span class="k">UI_COLORS</span><span>colores de HUD/overlays (hearts, win, danger...)</span>
+      <span class="k">TILE_MAP</span><span>char → ID numérico</span>
+      <span class="k">SKINS</span><span>RED / BLUE / GOLD / CHIRIS (con .sprite opcional)</span>
+      <span class="k">PROJECTILE</span><span>radio, velocidades fire/ice, cooldowns</span>
+      <span class="k">randomRange(min,max)</span><span>helper</span>
+    </div>
+    <p class="sm">⚠️ <b>Regla:</b> nada de hex hardcodeados en entidades. Usa COLORS/VISUAL_THEMES/UI_COLORS.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-util">util</span><span class="path">entityRegistry.js</span> <span class="sm">· data-driven</span></div>
+    <h3>export const ENTITY_REGISTRY</h3>
+    <p>Mapa ID → factory <code>(x,y,deps) => Entity</code>. <code>deps = { audio, bossType }</code>. Añadir entidad = 1 línea aquí + la clase.</p>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-util">util</span><span class="path">spriteAssets.js</span></div>
+    <h3>getSprite / drawSprite / drawSpriteFrame</h3>
+    <p>Caché de <code>Image</code> por key. <code>drawSprite</code> dibuja imagen entera; <code>drawSpriteFrame</code> recorta una celda del atlas (col,row).
+    Ambos devuelven <code>false</code> si la imagen no cargó → fallback procedural. Soporta <code>flipX</code> y <code>alpha</code>.</p>
+  </div>
+
+  <h2 id="tests">Tests (src/__tests__)</h2>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-test">test</span><span class="path">setup.js</span></div>
+    <h3>Helpers compartidos</h3>
+    <div class="kvs">
+      <span class="k">FakeStorage</span><span>Map que imita localStorage</span>
+      <span class="k">MockCanvasCtx</span><span>registra cada llamada a fillRect/arc/etc con estado; tiene save/restore</span>
+      <span class="k">createMockCanvas(w,h)</span><span>canvas + ctx mockeados</span>
+      <span class="k">setupGameDOM()</span><span>inyecta el HTML del overlay/nameField en document.body</span>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-head"><span class="layer l-test">test</span><span class="path">GameLogic.test.js · GameView.test.js · Hud.test.js · LevelThemes.test.js · Overlays.test.js · PlayerChiris.test.js</span></div>
+    <h3>Suites Vitest</h3>
+    <p>Testean lógica aislada construyendo un Game parcial con <code>Object.create(Game.prototype)</code> + mocks (ver <code>makeGame()</code>).
+    Cubren: muerte/respawn/win, guardado de score, render de HUD/overlays, animación de Chiris, mapeo de temas. Comando: <code>npm test</code>.</p>
+  </div>
+
+  <p style="margin-top:24px">→ Siguiente: <a href="flujo-datos.html">Flujo de datos (un frame paso a paso)</a></p>
+  <footer>Documentación Chiris Rush v5.0 · 100% offline</footer>
+</div>
+</body>
+</html>

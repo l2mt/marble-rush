@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chiris Rush · Documentación de Arquitectura</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);
+    box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:34px;margin:18px 0 6px;letter-spacing:.5px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:17px;margin:22px 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .sub{color:var(--muted);font-size:15px;margin-bottom:8px}
+  .grid{display:grid;gap:16px}
+  .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .grid.cols-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+  .card h3{margin-top:0}
+  .card .tag{display:inline-block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;background:#27e6ff1a;color:var(--accent);margin-bottom:10px}
+  .card .tag.t2{background:#ff2ac31a;color:var(--accent2)}
+  .card .tag.t3{background:#7CFFB21a;color:var(--good)}
+  .card a.more{display:inline-block;margin-top:10px;font-size:14px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:96px}
+  .stat b{display:block;font-size:22px;color:var(--accent)}
+  .stat span{color:var(--muted);font-size:12px}
+  .lead{font-size:17px;color:#cdd4f7}
+  hr{border:0;border-top:1px solid var(--line);margin:30px 0}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  .note{background:#27e6ff0d;border:1px solid #27e6ff44;border-left:4px solid var(--accent);
+    border-radius:8px;padding:12px 14px;color:#cfe9ff;font-size:14px}
+  .note.warn{background:#ffd45a0d;border-color:#ffd45a55;color:#fff3cf;border-left-color:var(--warn)}
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:5px 0 5px 22px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  .hero{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:start}
+  @media(max-width:820px){.hero{grid-template-columns:1fr}}
+  .map{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .map ol{margin:0;padding-left:20px}
+  .map ol li{padding:3px 0}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a class="active" href="index.html">Inicio</a>
+      <a href="tecnologias.html">Tecnologías</a>
+      <a href="arquitectura.html">Arquitectura</a>
+      <a href="modulos.html">Módulos</a>
+      <a href="flujo-datos.html">Flujo de datos</a>
+      <a href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Chiris Rush</span> · Documentación de Arquitectura</h1>
+  <p class="lead">Plataforma 2D construida con JavaScript vainilla, HTML5 Canvas y Vite.
+  Esta guía está pensada para <b>onboarding</b>: explica las tecnologías (sin asumir que las conoces),
+  la arquitectura alto y bajo nivel, los módulos clave y cómo hacer cambios sin romper nada.</p>
+
+  <div class="hero">
+    <div>
+      <div class="stats">
+        <div class="stat"><b>5.0</b><span>Versión</span></div>
+        <div class="stat"><b>4</b><span>Niveles</span></div>
+        <div class="stat"><b>4</b><span>Jefes</span></div>
+        <div class="stat"><b>~25</b><span>Clases JS</span></div>
+        <div class="stat"><b>0</b><span>Frameworks UI</span></div>
+      </div>
+      <p class="sub">El juego migra de un monolito a una arquitectura <b>modular por capas</b>.
+      No usa React, Vue ni TypeScript. Toda la lógica vive en <code>src/</code> como módulos ES.</p>
+      <div class="note">📍 <b>Regla de oro:</b> la verdad absoluta está en <code>src/</code>.
+      Ignora código legado en <code>index.html</code>. Nunca pongas lógica de juego en el HTML.</div>
+    </div>
+    <div class="map">
+      <h3 style="margin-top:0">🗺️ Mapa de lectura sugerido</h3>
+      <ol>
+        <li><a href="tecnologias.html">Tecnologías</a> — qué es cada cosa y por qué se usa</li>
+        <li><a href="arquitectura.html">Arquitectura</a> — capas, estado y game loop</li>
+        <li><a href="modulos.html">Módulos</a> — referencia de cada archivo/clase</li>
+        <li><a href="flujo-datos.html">Flujo de datos</a> — cómo viaja un frame</li>
+        <li><a href="guia-onboarding.html">Onboarding</a> — cómo cambiar cosas</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>Panorama en 30 segundos</h2>
+  <div class="grid cols-3">
+    <div class="card">
+      <span class="tag">Motor</span>
+      <h3>Game loop con state machine</h3>
+      <p>Un único <code>requestAnimationFrame</code> en <code>Game.js</code> despacha a 4 estados:
+      <code>MENU</code>, <code>PLAY</code>, <code>GAME_OVER</code>, <code>GAME_WON</code>.
+      <code>GameState</code> aísla las transiciones.</p>
+      <a class="more" href="arquitectura.html">Ver arquitectura →</a>
+    </div>
+    <div class="card">
+      <span class="tag t2">Render</span>
+      <h3>Canvas 2D + entidades polimórficas</h3>
+      <p>Todas las entidades heredan de <code>Entity</code> e implementan
+      <code>update(dt, ctx)</code> y <code>draw(ctx, camera)</code>.
+      <code>Level</code> las recorre sin <code>if/else</code> por tipo.</p>
+      <a class="more" href="modulos.html">Ver módulos →</a>
+    </div>
+    <div class="card">
+      <span class="tag t3">Datos</span>
+      <h3>Niveles como ASCII art</h3>
+      <p>Cada nivel es un array de strings en <code>levelData.js</code>. Un <code>TILE_MAP</code>
+      convierte caracteres a IDs y un <code>ENTITY_REGISTRY</code> fabrica entidades.</p>
+      <a class="more" href="flujo-datos.html">Ver flujo →</a>
+    </div>
+  </div>
+
+  <h2>Estructura de carpetas</h2>
+  <div class="card" style="font-family:Consolas,monospace;font-size:13.5px;line-height:1.7">
+<pre style="margin:0;color:#cfe0ff">
+marble-rush/
+├─ index.html              ← Solo DOM base (canvas + overlay). Sin lógica.
+├─ package.json            ← Scripts: dev / build / test
+├─ vite.config.js          ← Config del bundler (base './')
+├─ vitest.config.js        ← Config de tests (entorno jsdom)
+├─ public/assets/          ← Imágenes de fondo y sprites (PNG)
+└─ src/
+   ├─ main.js              ← Entry point: crea <code>new Game(canvas)</code>
+   ├─ style.css            ← Estilos del contenedor DOM
+   ├─ core/                ← Motor: Game, Input, Camera, Audio, Menú, HUD...
+   ├─ entities/            ← Objetos de juego: Player, Enemy, Boss, Projectile...
+   ├─ levels/              ← Level.js (parser) + levelData.js (ASCII)
+   ├─ utils/               ← constants, entityRegistry, spriteAssets
+   └─ __tests__/           ← Tests Vitest + setup jsdom
+</pre>
+  </div>
+
+  <h2>Capas del sistema (alto nivel)</h2>
+  <div class="card" style="overflow-x:auto">
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:520px">
+      <div style="background:linear-gradient(90deg,#27e6ff22,transparent);border:1px solid #27e6ff55;border-radius:10px;padding:12px">
+        <b style="color:var(--accent)">DOM / Navegador</b> — index.html · window events · localStorage · Web Audio API
+      </div>
+      <div style="background:linear-gradient(90deg,#ff2ac322,transparent);border:1px solid #ff2ac355;border-radius:10px;padding:12px">
+        <b style="color:var(--accent2)">Core (src/core)</b> — Game (orquestador) · GameState · GameView · Input · Camera · Background · Audio · Menu · Hud · Overlays · StorageManager · TransitionManager · LevelThemes
+      </div>
+      <div style="background:linear-gradient(90deg,#7CFFB222,transparent);border:1px solid #7CFFB255;border-radius:10px;padding:12px">
+        <b style="color:var(--good)">Entities (src/entities)</b> — Entity (base) · Player · Enemy · FlyingEnemy · ShootingEnemy · Boss · Collectible · Checkpoint · Projectile · Particle
+      </div>
+      <div style="background:linear-gradient(90deg,#FFD45A22,transparent);border:1px solid #FFD45A55;border-radius:10px;padding:12px">
+        <b style="color:var(--warn)">Levels (src/levels)</b> — Level (parser/render) · levelData (ASCII de los 4 niveles)
+      </div>
+      <div style="background:linear-gradient(90deg,#9aa3c722,transparent);border:1px solid #9aa3c755;border-radius:10px;padding:12px">
+        <b style="color:var(--muted)">Utils (src/utils)</b> — constants (física, colores, TILE_MAP, skins) · entityRegistry · spriteAssets
+      </div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:10px">Las flechas de dependencia van hacia abajo: Core usa Entities y Levels; todos usan Utils. Entities no conoce a Core directamente (excepto Audio, inyectado).</p>
+
+  <h2>Datos clave del proyecto</h2>
+  <ul class="clean">
+    <li><b>Entry point:</b> <code>src/main.js</code> → <code>window.load</code> → <code>new Game(canvas)</code></li>
+    <li><b>Canvas:</b> 800×600 px, escalado responsive por CSS (aspect-ratio 4/3)</li>
+    <li><b>Física:</b> <code>GRAVITY=1500</code>, <code>TERMINAL_VELOCITY=1200</code>, <code>TILE_SIZE=40</code></li>
+    <li><b>Loop:</b> <code>dt</code> clampado a máx <code>0.05s</code>; error boundary con try/catch</li>
+    <li><b>Audio:</b> 100% sintetizado vía Web Audio (oscilladores + noise). Sin archivos de sonido</li>
+    <li><b>Persistencia:</b> <code>localStorage</code> (top 5 scores + nombre del jugador)</li>
+    <li><b>Tests:</b> Vitest + jsdom; mocks de canvas y storage en <code>__tests__/setup.js</code></li>
+  </ul>
+
+  <hr>
+  <h2>¿Qué hacer ahora?</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <span class="tag">Si vienes a programar</span>
+      <h3>Empieza por Tecnologías y Arquitectura</h3>
+      <p>Si no conoces Vite, Canvas 2D o Web Audio, la página de <a href="tecnologias.html">Tecnologías</a>
+      te los explica desde cero. Luego sigue la <a href="arquitectura.html">Arquitectura</a>.</p>
+    </div>
+    <div class="card">
+      <span class="tag t2">Si vienes a cambiar algo concreto</span>
+      <h3>Ve directo a Onboarding</h3>
+      <p>La guía de <a href="guia-onboarding.html">Onboarding</a> tiene recetas paso a paso:
+      añadir un enemigo, un nivel, un power-up, cambiar física, etc.</p>
+    </div>
+  </div>
+
+  <footer>
+    Documentación generada para onboarding · Chiris Rush v5.0 ·
+    <a href="https://github.com/anomalyco/opencode/issues">fuente: código en src/</a> ·
+    Funciona 100% offline, sin JS ni CSS externos.
+  </footer>
+</div>
+</body>
+</html>

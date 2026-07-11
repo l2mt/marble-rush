@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo de datos · Chiris Rush</title>
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141832; --panel2:#1b2040; --ink:#e8ecff; --muted:#9aa3c7;
+    --accent:#27e6ff; --accent2:#ff2ac3; --good:#7CFFB2; --warn:#FFD45A; --bad:#ff5c7c;
+    --line:#2a3158; --code:#0a0c18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#08091d 0%,#0b0d1a 100%);color:var(--ink);
+    font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    position:sticky;top:10px;z-index:5;backdrop-filter:blur(6px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}
+  .ball{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#3DA2FF,#0B5EC7);box-shadow:0 0 12px #27e6ff66}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap}
+  nav.main a{padding:7px 12px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:14px}
+  nav.main a:hover{background:var(--panel2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  nav.main a.active{background:linear-gradient(90deg,#27e6ff22,#ff2ac322);color:var(--ink);border-color:var(--accent)}
+  h1{font-size:32px;margin:18px 0 6px}
+  h1 .grad{background:linear-gradient(90deg,#27e6ff,#ff2ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:23px;margin:34px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h3{font-size:18px;margin:8px 0 6px;color:var(--accent2)}
+  p{color:#d6dcf5}
+  .lead{font-size:17px;color:#cdd4f7}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+  code,.kbd{font-family:Consolas,'Courier New',monospace;background:var(--code);
+    border:1px solid var(--line);padding:2px 6px;border-radius:5px;font-size:13px;color:#9be7ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;
+    overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;color:#cfe0ff;margin:10px 0;line-height:1.55}
+  .ascii{font-family:Consolas,monospace;white-space:pre;font-size:12.5px;color:#cfe0ff;
+    background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;line-height:1.55}
+  .note{background:#27e6ff0d;border:1px solid #27e6ff44;border-left:4px solid var(--accent);
+    border-radius:8px;padding:12px 14px;color:#cfe9ff;font-size:14px;margin:12px 0}
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:4px 0 4px 22px;position:relative}
+  ul.clean li:before{content:"▸";color:var(--accent);position:absolute;left:0}
+  .step{display:flex;gap:14px;align-items:flex-start;margin:10px 0}
+  .step .n{flex:0 0 32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:bold;background:linear-gradient(135deg,#27e6ff,#ff2ac3);color:#0b0d1a;font-size:14px}
+  .step .b{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .step .b b{color:var(--accent)}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+  .sm{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball"></span> Chiris Rush · Docs</div>
+    <nav class="main">
+      <a href="index.html">Inicio</a>
+      <a href="tecnologias.html">Tecnologías</a>
+      <a href="arquitectura.html">Arquitectura</a>
+      <a href="modulos.html">Módulos</a>
+      <a class="active" href="flujo-datos.html">Flujo de datos</a>
+      <a href="guia-onboarding.html">Onboarding</a>
+    </nav>
+  </header>
+
+  <h1><span class="grad">Flujo de datos</span> · cómo viaja un frame</h1>
+  <p class="lead">Tres trazas concretas: (1) el arranque, (2) un frame de juego, (3) el camino de un input hasta la pantalla.</p>
+
+  <h2>1 · Arranque (boot)</h2>
+  <div class="ascii">
+index.html
+  │  &lt;canvas id="gameCanvas" 800×600&gt;
+  │  &lt;script type="module" src="/src/main.js"&gt;
+  ▼
+src/main.js
+  │  window.addEventListener('load', ...)
+  ▼
+new Game(canvas)
+  ├─ Input          (listeners teclado)
+  ├─ Camera/Background/ParticleSystem
+  ├─ StorageManager → lee localStorage
+  ├─ GameView       (engancha #scoreVal, #nameField...)
+  ├─ Hud / Overlays
+  ├─ audio          (singleton, sin contexto aún)
+  ├─ GameState      (state='MENU')
+  ├─ Menu           (4 skins, lee high scores)
+  └─ loadLevel(0)   → Level(LEVELS[0]) + Player + cámara en 0
+  │
+  └─ requestAnimationFrame(loop)   ← arranca el motor
+  </div>
+
+  <h2>2 · Un frame de PLAY (paso a paso)</h2>
+
+  <div class="step"><div class="n">1</div><div class="b">
+    <b>loop(t)</b> calcula <code>dt = (t - lastTime)/1000</code> clampado a 0.05s. <code>clearRect</code> de todo el canvas.
+    Despacha por <code>gameState.state === 'PLAY'</code> → <code>runPlayFrame(dt)</code>.
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="b">
+    <b>Input consume</b>: <code>consumePausePress()</code> alterna <code>paused</code>; <code>consumeMenuPress()</code> → returnToMenu.
+    Si está pausado, dibuja mundo + overlay PAUSED y <b>return</b> (no actualiza).
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div class="b">
+    <b>updateGameplay(dt)</b>:
+    <pre style="margin:8px 0">time += dt
+background.update(dt)                          // nubes se mueven
+level.update(dt, player, particles, camera)    // enemigos/jefe/checkpoints (con culling)
+res = player.update(dt, input, level)          // → 'DEAD' | 'WIN' | 'BOSS_DEFEATED' | null
+updateCheckpoints()                            // si tocas uno, actualiza lastCheckpoint
+particles.update(dt)                           // avanza partículas
+camera.update(player, level.width, level.height)
+view.updateDomScoreboard(player.score, time)   // DOM: #scoreVal, #timeVal</pre>
+  </div></div>
+
+  <div class="step"><div class="n">4</div><div class="b">
+    <b>Player.update</b> (el núcleo) — descompuesto en privados:
+    <div class="ascii" style="margin:8px 0">
+_applyInput(dt,input)      ─▶ acelera vx, facing, tryShoot() si F
+_integrateMotion(dt,input) ─▶ fricción + GRAVITY, clamp TERMINAL_VELOCITY
+_handleJump(input)         ─▶ consumeJumpPress → salto / double jump
+x += vx*dt  →  _resolveTileCollisions(level, horizontal)   // 2 probe-points + corner slip
+y += vy*dt  →  _resolveTileCollisions(level, vertical)     // aterrizaje/techo/spring
+_updateAndScoreProjectiles(dt, level)                       // dispara hitEnemy/bossDefeated
+_updateCharacterAnimation(dt, input)                        // elige idle/walk/run/jump/...
+_resolveEntityInteractions(level, dt)  ─▶ lee tile actual, enemigos, jefe, collectibles, goal
+    └─ return 'DEAD' | 'WIN' | 'BOSS_DEFEATED' | null</div>
+  </div></div>
+
+  <div class="step"><div class="n">5</div><div class="b">
+    <b>Reacción al resultado</b> (en <code>updateGameplay</code>):
+    <ul class="clean" style="margin:6px 0">
+      <li>Si <code>transitions.isActive()</code> (ej: tras jefe) → espera; al completar → <code>handleTransitionComplete</code>.</li>
+      <li><code>'DEAD'</code> → <code>gameState.handlePlayerDeath()</code> (vidas−1, respawn o GAME_OVER).</li>
+      <li><code>'WIN'</code> → <code>gameState.handleLevelWin()</code> (siguiente nivel o GAME_WON).</li>
+      <li><code>'BOSS_DEFEATED'</code> → <code>gameState.handleBossDefeated()</code> (+score, +vida, transición 2s).</li>
+    </ul>
+  </div></div>
+
+  <div class="step"><div class="n">6</div><div class="b">
+    <b>drawWorld()</b>:
+    <pre style="margin:8px 0">background.draw(ctx, camera)        // PNG parallax o degradado procedural
+ctx.save()
+level.draw(ctx, camera)              // tiles visibles + todas las entidades
+player.draw(ctx, camera)             // disparos + sprite/marble
+particles.draw(ctx, camera)
+ctx.restore()</pre>
+  </div></div>
+
+  <div class="step"><div class="n">7</div><div class="b">
+    <b>HUD</b>: <code>hud.drawGameplayHud(ctx, level, player, lifeGainedFlash, now)</code> — nombre nivel, corazones, barra de jefe, flash "+1 LIFE".
+  </div></div>
+
+  <div class="step"><div class="n">8</div><div class="b">
+    <b>loop</b> pide el siguiente frame: <code>rafId = requestAnimationFrame(loop)</code>. Todo el estado mutado vive en las instancias (no hay globals).
+  </div></div>
+
+  <h2>3 · De tecla a pantalla (input → render)</h2>
+  <div class="ascii">
+[Tecla W] ─▶ window 'keydown' ─▶ Input._onKeyDown
+                                 │  jumpPress = true  (flanco)
+                                 │  keys.jumpHeld = true
+                                 ▼
+siguiente frame: player._handleJump(input)
+  input.consumeJumpPress() → true (y limpia jumpPress)
+  if isGrounded → vy = -jumpForce; particles.emit('dust'); audio.play('jump')
+  else if canDoubleJump → vy = -jumpForce*0.9; jumpsRemaining--
+                                 ▼
+player.y += vy*dt   (la gravedad lo frena después)
+                                 ▼
+drawWorld → player.draw(ctx, camera)  →  sprite 'jump' en (x-camera.x, y-camera.y)
+                                 ▼
+requestAnimationFrame → se repinta en pantalla (~16ms)
+  </div>
+
+  <h2>4 · Carga de un nivel (data → runtime)</h2>
+  <div class="ascii">
+levelData.js                  constants.TILE_MAP            Level constructor
+─────────────                 ────────────────              ────────────────
+data: [                       ' '→0 '#'→1 'S'→2            rowsRaw → valida/normaliza
+ "S  ###  E  B  G",    ──▶    'E'→9 'B'→19 'G'→3    ──▶    grid[r][c] = TILE_MAP[char]
+ "########^^^#######"        '^'→4 ...                    parseEntities():
+                                                            ] recorre celdas
+ENTITY_REGISTRY                                            ├─ 2 → startX/Y (limpia tile)
+9: (x,y,d)=>new Enemy      ◀──────────────────────────────  ├─ 3 → goalX/Y
+19:(x,y,d)=>new Boss(...)  ◀──────────────────────────────  └─ otro → factory + _addEntity(en lista)
+                                                            enemies=[...], boss=Boss, ...
+Game.loadLevel(i)
+  ├─ this.level = new Level(LEVELS[i])
+  ├─ this.player = new Player(startX, startY, particles, audio)
+  ├─ background.setTheme(themeForLevel(i))
+  └─ camera en (0,0); lastCheckpoint = start
+  </div>
+
+  <h2>5 · Muerte y respawn (flujo de vidas)</h2>
+  <div class="card">
+    <pre>player._resolveEntityInteractions → 'DEAD'
+  ▼
+GameState.handlePlayerDeath()
+  ├─ particles.emit('explosion', 20)   audio.play('hurt')
+  ├─ player.lives -= 1
+  ├─ if lives <= 0:
+  │     saveScoreIfStorage()      → storage.saveScore(level, score, name)
+  │     state = 'GAME_OVER'       gameOverAt = now   audio.stopMusic()
+  │     view.setOverlayVisible(false)
+  ├─ else if lastCheckpoint:
+  │     game.respawnAtCheckpoint()  → player.xy = checkpoint, vx=vy=0, cámara reubicada
+  └─ else:
+        game.loadLevel(idx)         ← resetea nivel manteniendo vidas/score</pre>
+  </div>
+
+  <div class="note">💡 <b>Insight clave:</b> el <code>ctx</code> que reciben las entidades
+  (<code>{ level, player, particles, camera }</code>) es <b>el bus de datos del frame</b>.
+  Cada entidad coge lo que necesita sin acoplarse al resto directamente. Así <code>Level.update</code>
+  puede iterar listas heterogéneas con un único <code>e.update(dt, ctx)</code>.</div>
+
+  <p style="margin-top:24px">→ Siguiente: <a href="guia-onboarding.html">Guía de onboarding y cambios</a></p>
+  <footer>Documentación Chiris Rush v5.0 · 100% offline</footer>
+</div>
+</body>
+</html>
